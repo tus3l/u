@@ -1,0 +1,4740 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LS Trade</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4fc3f7;
+            --primary-dark: #0288d1;
+            --secondary: #1a1a2e;
+            --accent: #00d4ff;
+            --success: #00ff88;
+            --danger: #ff3366;
+            --warning: #ffaa00;
+            --dark: #0a0a12;
+            --darker: #05050a;
+            --card: rgba(15, 15, 25, 0.98);
+            --glass: rgba(255, 255, 255, 0.03);
+            --border: rgba(79, 195, 247, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            font-family: 'Cairo', sans-serif;
+            background: var(--darker);
+            color: #fff;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* ============ شاشة التحميل الفاخرة ============ */
+        .splash-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--darker);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .splash-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(1.1);
+        }
+
+        .splash-logo {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin-bottom: 40px;
+        }
+
+        .logo-ring {
+            position: absolute;
+            inset: 0;
+            border: 3px solid transparent;
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1.5s linear infinite;
+        }
+
+        .logo-ring:nth-child(2) {
+            inset: 10px;
+            border-top-color: var(--secondary);
+            animation-duration: 2s;
+            animation-direction: reverse;
+        }
+
+        .logo-ring:nth-child(3) {
+            inset: 20px;
+            border-top-color: var(--success);
+            animation-duration: 2.5s;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .logo-center {
+            position: absolute;
+            inset: 30px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            font-weight: 900;
+            color: #000;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.5);
+        }
+
+        .splash-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 32px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary), #fff, var(--primary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: 6px;
+        }
+
+        .splash-subtitle {
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 50px;
+            letter-spacing: 5px;
+        }
+
+        .loading-bar {
+            width: 250px;
+            height: 3px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--primary));
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .loading-status {
+            margin-top: 20px;
+            font-size: 11px;
+            color: #444;
+            letter-spacing: 2px;
+        }
+
+        /* ============ التطبيق الرئيسي ============ */
+        .trading-app {
+            height: 100%;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg, var(--darker) 0%, #0d0d15 100%);
+            opacity: 0;
+            transition: opacity 0.5s;
+            overflow: hidden;
+        }
+
+        .trading-app.visible { opacity: 1; }
+
+        /* الهيدر المتقدم */
+        .app-header {
+            padding: 12px 16px;
+            background: var(--card);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(20px);
+        }
+
+        .asset-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--glass);
+            padding: 8px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .asset-btn:active {
+            transform: scale(0.95);
+        }
+
+        .asset-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .asset-info h3 {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .asset-info .change {
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .change.up { color: var(--success); }
+        .change.down { color: var(--danger); }
+
+        .wallet-section {
+            text-align: left;
+        }
+
+        .wallet-label {
+            font-size: 10px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .wallet-balance {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary);
+            text-shadow: 0 0 20px rgba(0, 245, 212, 0.5);
+        }
+
+        /* شريط الأخبار المتقدم */
+        .news-bar {
+            background: linear-gradient(90deg, var(--darker), rgba(123, 44, 191, 0.1), var(--darker));
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            overflow: hidden;
+        }
+
+        .news-scroll {
+            display: flex;
+            animation: scroll 30s linear infinite;
+            white-space: nowrap;
+        }
+
+        @keyframes scroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .news-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: 60px;
+            font-size: 11px;
+            color: #888;
+        }
+
+        .news-item .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+        }
+
+        .dot.live { background: var(--danger); }
+        .dot.up { background: var(--success); }
+        .dot.down { background: var(--danger); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* شريط المعلومات السريعة */
+        .info-bar {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 6px 10px;
+            background: linear-gradient(90deg, rgba(255,215,0,0.05), rgba(0,212,255,0.05));
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            background: var(--glass);
+            border-radius: 15px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+
+        .info-item:active {
+            transform: scale(0.95);
+            border-color: var(--primary);
+        }
+
+        .info-icon {
+            font-size: 12px;
+        }
+
+        .info-text {
+            color: #aaa;
+        }
+
+        /* لوحة الإحصائيات */
+        .stats-panel {
+            position: fixed;
+            bottom: -100%;
+            left: 0;
+            right: 0;
+            background: var(--card);
+            border-radius: 24px 24px 0 0;
+            padding: 20px;
+            z-index: 4000;
+            transition: bottom 0.3s ease;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .stats-panel.visible {
+            bottom: 0;
+        }
+
+        .stats-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .stats-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .stat-card {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* لوحة الإنجازات */
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .achievement-card {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            opacity: 0.4;
+            transition: all 0.3s;
+        }
+
+        .achievement-card.unlocked {
+            opacity: 1;
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(255,215,0,0.2);
+        }
+
+        .achievement-icon {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .achievement-name {
+            font-size: 10px;
+            color: #888;
+        }
+
+        .stats-panel .settings-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        #statsOverlay.visible, #achievementsOverlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* منطقة الشارت */
+        .chart-area {
+            flex: 1;
+            position: relative;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .timeframe-tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--glass);
+            padding: 4px;
+            border-radius: 10px;
+        }
+
+        .tf-tab {
+            padding: 6px 14px;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            color: #666;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tf-tab.active {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #000;
+        }
+
+        .chart-indicators {
+            display: flex;
+            gap: 8px;
+        }
+
+        .indicator-badge {
+            padding: 4px 10px;
+            background: var(--glass);
+            border-radius: 6px;
+            font-size: 10px;
+            color: #888;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .chart-wrapper {
+            flex: 1;
+            position: relative;
+            background: var(--card);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .chart-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .price-display {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            padding: 12px 18px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .price-label {
+            font-size: 10px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .price-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            transition: color 0.3s;
+        }
+
+        .price-value.bullish { color: var(--success); text-shadow: 0 0 20px rgba(0,255,136,0.5); }
+        .price-value.bearish { color: var(--danger); text-shadow: 0 0 20px rgba(255,51,102,0.5); }
+
+        .price-change {
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        /* مؤشرات الشارت */
+        .chart-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        .volume-bars {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            padding: 0 10px;
+            opacity: 0.3;
+        }
+
+        .volume-bar {
+            flex: 1;
+            background: var(--primary);
+            border-radius: 2px 2px 0 0;
+            transition: height 0.3s;
+        }
+
+        /* العداد */
+        .trade-countdown {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .countdown-ring {
+            width: 100px;
+            height: 100px;
+            position: relative;
+        }
+
+        .countdown-ring svg {
+            transform: rotate(-90deg);
+        }
+
+        .countdown-ring circle {
+            fill: none;
+            stroke-width: 4;
+        }
+
+        .countdown-ring .bg { stroke: rgba(255,255,255,0.1); }
+        .countdown-ring .progress { 
+            stroke: var(--primary);
+            stroke-dasharray: 283;
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 1s linear;
+        }
+
+        .countdown-number {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 32px;
+            font-weight: 900;
+        }
+
+        .countdown-label {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* لوحة التداول */
+        .trading-panel {
+            background: var(--card);
+            border-top: 1px solid rgba(255,255,255,0.05);
+            padding: 16px;
+            border-radius: 24px 24px 0 0;
+            backdrop-filter: blur(20px);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .payout-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .payout-badge {
+            background: linear-gradient(135deg, var(--success), #00cc6a);
+            color: #000;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .payout-text {
+            font-size: 11px;
+            color: #888;
+        }
+
+        .quick-amounts {
+            display: flex;
+            gap: 6px;
+        }
+
+        .quick-btn {
+            padding: 6px 12px;
+            background: var(--glass);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            color: #888;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .quick-btn:active {
+            background: var(--primary);
+            color: #000;
+        }
+
+        .inputs-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .input-box {
+            flex: 1;
+            position: relative;
+        }
+
+        .input-label {
+            position: absolute;
+            top: -8px;
+            right: 12px;
+            background: var(--card);
+            padding: 0 6px;
+            font-size: 10px;
+            color: #666;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 14px;
+            background: var(--glass);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+            font-family: 'Orbitron', sans-serif;
+            transition: all 0.3s;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 245, 212, 0.2);
+        }
+
+        .select-field {
+            width: 100%;
+            padding: 14px;
+            background: var(--glass);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            appearance: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 18px;
+            border: none;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(255,255,255,0.2) 0%, transparent 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .action-btn:active::before { opacity: 1; }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .action-btn.buy {
+            background: linear-gradient(135deg, #00ff88, #00cc6a);
+            color: #000;
+            box-shadow: 0 8px 30px rgba(0, 255, 136, 0.3);
+        }
+
+        .action-btn.sell {
+            background: linear-gradient(135deg, #ff3366, #cc0044);
+            color: #fff;
+            box-shadow: 0 8px 30px rgba(255, 51, 102, 0.3);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            transform: none !important;
+        }
+
+        .btn-icon {
+            font-size: 24px;
+        }
+
+        .btn-label {
+            font-size: 11px;
+            opacity: 0.8;
+        }
+
+        /* نافذة اختيار العملة */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .modal-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: var(--card);
+            border-radius: 24px 24px 0 0;
+            width: 100%;
+            max-height: 70vh;
+            padding: 20px;
+            transform: translateY(100%);
+            transition: transform 0.3s;
+        }
+
+        .modal-overlay.visible .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-handle {
+            width: 40px;
+            height: 4px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 2px;
+            margin: 0 auto 20px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .asset-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .asset-card {
+            background: var(--glass);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .asset-card:active {
+            transform: scale(0.95);
+            border-color: var(--primary);
+        }
+
+        .asset-card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .asset-card-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .asset-card-name {
+            font-weight: 700;
+        }
+
+        .asset-card-symbol {
+            font-size: 11px;
+            color: #888;
+        }
+
+        .asset-card-price {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .asset-card-change {
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .asset-card-change.up { color: var(--success); }
+        .asset-card-change.down { color: var(--danger); }
+
+        /* نافذة النتيجة */
+        .result-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .result-modal.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .result-card {
+            background: var(--card);
+            border-radius: 24px;
+            padding: 40px;
+            text-align: center;
+            transform: scale(0.8);
+            transition: transform 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .result-modal.visible .result-card {
+            transform: scale(1);
+        }
+
+        .result-modal.win .result-card {
+            border-color: var(--success);
+            box-shadow: 0 0 60px rgba(0, 255, 136, 0.3);
+        }
+
+        .result-modal.lose .result-card {
+            border-color: var(--danger);
+            box-shadow: 0 0 60px rgba(255, 51, 102, 0.3);
+        }
+
+        .result-emoji {
+            font-size: 64px;
+            margin-bottom: 20px;
+            animation: bounce 0.5s;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .result-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .result-modal.win .result-title { color: var(--success); }
+        .result-modal.lose .result-title { color: var(--danger); }
+
+        .result-amount {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 36px;
+            font-weight: 900;
+            margin-bottom: 20px;
+        }
+
+        .result-modal.win .result-amount { color: var(--success); }
+        .result-modal.lose .result-amount { color: var(--danger); }
+
+        .result-details {
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* ============ لوحة الإعدادات ============ */
+        .settings-panel {
+            position: fixed;
+            top: 0;
+            left: -100%;
+            width: 80%;
+            max-width: 300px;
+            height: 100%;
+            background: var(--card);
+            z-index: 3000;
+            transition: left 0.3s ease;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .settings-panel.visible {
+            left: 0;
+        }
+
+        .settings-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 2999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .settings-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .settings-header {
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #000;
+        }
+
+        .settings-title {
+            font-size: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .settings-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .settings-section {
+            margin-bottom: 25px;
+        }
+
+        .settings-section-title {
+            font-size: 12px;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .setting-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+
+        .setting-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--glass);
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            width: 50px;
+            height: 28px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 14px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 22px;
+            height: 22px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(22px);
+        }
+
+        .settings-btn {
+            width: 36px;
+            height: 36px;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+
+        .settings-btn:active {
+            transform: scale(0.9);
+            background: var(--primary);
+            color: #000;
+        }
+
+        /* ============ شريط الأكونت ============ */
+        .account-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: linear-gradient(135deg, rgba(255,215,0,0.1), rgba(0,0,0,0.5));
+            border-bottom: 1px solid var(--border);
+        }
+
+        .account-toggle {
+            display: flex;
+            background: var(--glass);
+            border-radius: 20px;
+            padding: 3px;
+            border: 1px solid var(--border);
+        }
+
+        .account-btn {
+            padding: 6px 14px;
+            border-radius: 17px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            background: transparent;
+            color: #666;
+        }
+
+        .account-btn.active {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #000;
+            box-shadow: 0 2px 10px rgba(255,215,0,0.3);
+        }
+
+        .account-btn.demo.active {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: #000;
+        }
+
+        .account-balance-display {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .balance-item {
+            text-align: center;
+        }
+
+        .balance-type {
+            font-size: 9px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .balance-amount {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .balance-amount.real { color: var(--primary); }
+        .balance-amount.demo { color: #00d4ff; }
+
+        .demo-badge {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: #000;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 9px;
+            font-weight: 700;
+            animation: pulse-demo 2s infinite;
+        }
+
+        @keyframes pulse-demo {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* ============ التوافق مع جميع الأجهزة ============ */
+        @media screen and (max-width: 400px) {
+            .account-bar {
+                padding: 6px 8px;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .account-btn {
+                padding: 5px 10px;
+                font-size: 10px;
+            }
+            .balance-amount {
+                font-size: 12px;
+            }
+            .app-header {
+                padding: 8px 10px;
+            }
+            .asset-logo {
+                width: 28px;
+                height: 28px;
+                font-size: 12px;
+            }
+            .asset-info h3 {
+                font-size: 12px;
+            }
+            .wallet-balance {
+                font-size: 14px;
+            }
+            .tf-tab {
+                padding: 5px 10px;
+                font-size: 10px;
+            }
+            .drawing-tools {
+                top: 50px;
+                left: 5px;
+            }
+            .drawing-btn {
+                width: 30px;
+                height: 30px;
+                font-size: 12px;
+            }
+            .price-display {
+                padding: 8px 12px;
+                top: 10px;
+                right: 10px;
+            }
+            .price-value {
+                font-size: 18px;
+            }
+            .quick-btn {
+                padding: 6px 12px;
+                font-size: 11px;
+            }
+            .input-field, .select-field {
+                font-size: 16px;
+                padding: 10px;
+            }
+            .action-btn {
+                padding: 14px;
+            }
+            .btn-icon {
+                font-size: 20px;
+            }
+        }
+
+        @media screen and (max-width: 320px) {
+            .account-toggle {
+                order: 1;
+                width: 100%;
+                justify-content: center;
+            }
+            .account-balance-display {
+                order: 2;
+            }
+            .settings-btn {
+                order: 3;
+            }
+            .splash-title {
+                font-size: 24px;
+            }
+            .splash-logo {
+                width: 100px;
+                height: 100px;
+            }
+        }
+
+        @media screen and (min-width: 500px) {
+            .trading-app {
+                max-width: 500px;
+                margin: 0 auto;
+                border-left: 1px solid var(--border);
+                border-right: 1px solid var(--border);
+            }
+        }
+
+        /* تحسين اللمس */
+        @media (hover: none) and (pointer: coarse) {
+            .asset-btn:active,
+            .action-btn:active,
+            .quick-btn:active,
+            .drawing-btn:active,
+            .settings-btn:active,
+            .account-btn:active {
+                transform: scale(0.95);
+                opacity: 0.9;
+            }
+        }
+
+        /* منع التحديد والسحب */
+        * {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        input, select {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        /* ============ أدوات الرسم ============ */
+        .drawing-tools {
+            position: absolute;
+            top: 60px;
+            left: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            z-index: 50;
+        }
+
+        .drawing-btn {
+            width: 36px;
+            height: 36px;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            color: #888;
+        }
+
+        .drawing-btn:active, .drawing-btn.active {
+            background: var(--primary);
+            color: #000;
+            border-color: var(--primary);
+        }
+
+        .drawing-btn[title]:hover::after {
+            content: attr(title);
+            position: absolute;
+            right: 45px;
+            background: var(--card);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 11px;
+            white-space: nowrap;
+            border: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+    <!-- شاشة التحميل -->
+    <div class="splash-screen" id="splash">
+        <div class="splash-logo">
+            <div class="logo-ring"></div>
+            <div class="logo-ring"></div>
+            <div class="logo-ring"></div>
+            <div class="logo-center">LS</div>
+        </div>
+        <div class="splash-title">LS TRADE</div>
+        <div class="splash-subtitle">PROFESSIONAL TRADING</div>
+        <div class="loading-bar">
+            <div class="loading-progress" id="loadingBar"></div>
+        </div>
+        <div class="loading-status" id="loadingStatus">CONNECTING...</div>
+    </div>
+
+    <!-- التطبيق -->
+    <div class="trading-app" id="app">
+        <!-- شريط الأكونت (حقيقي/تجريبي) -->
+        <div class="account-bar">
+            <div class="account-toggle">
+                <button class="account-btn real active" onclick="switchAccount('real')">💰 حقيقي</button>
+                <button class="account-btn demo" onclick="switchAccount('demo')">🎮 تجريبي</button>
+            </div>
+            <div class="account-balance-display">
+                <div class="balance-item" id="realBalanceBox">
+                    <div class="balance-type">حقيقي</div>
+                    <div class="balance-amount real">$<span id="realBalance">0</span></div>
+                </div>
+                <div class="balance-item" id="demoBalanceBox" style="display:none;">
+                    <div class="balance-type">تجريبي <span class="demo-badge">DEMO</span></div>
+                    <div class="balance-amount demo">$<span id="demoBalance">10,000</span></div>
+                </div>
+            </div>
+            <div class="settings-btn" onclick="openSettings()">⚙️</div>
+        </div>
+        
+        <!-- الهيدر -->
+        <header class="app-header">
+            <div class="asset-btn" onclick="openAssetModal()">
+                <div class="asset-logo" id="currentAssetLogo" style="background: linear-gradient(135deg, #f7931a, #ffb347);">₿</div>
+                <div class="asset-info">
+                    <h3 id="currentAssetName">BTC/USD</h3>
+                    <div class="change up" id="currentAssetChange">
+                        <span>▲</span> +2.45%
+                    </div>
+                </div>
+                <span style="color:#666">▼</span>
+            </div>
+            <div class="wallet-section">
+                <div class="wallet-label" id="accountModeLabel">الرصيد الحقيقي</div>
+                <div class="wallet-balance" id="walletBalanceMain">$<span id="walletBalance">0</span></div>
+            </div>
+        </header>
+
+        <!-- شريط الأخبار -->
+        <div class="news-bar">
+            <div class="news-scroll" id="newsScroll">
+                <!-- سيتم تحديثه ديناميكياً -->
+            </div>
+        </div>
+
+        <!-- شريط المعلومات السريعة -->
+        <div class="info-bar" id="infoBar">
+            <div class="info-item" onclick="showStatsPanel()">
+                <span class="info-icon">🏆</span>
+                <span class="info-text">المستوى <span id="displayLevel">1</span></span>
+            </div>
+            <div class="info-item" onclick="showAchievementsPanel()">
+                <span class="info-icon">⭐</span>
+                <span class="info-text"><span id="displayXP">0</span> XP</span>
+            </div>
+            <div class="info-item" id="signalIndicator" style="display:none;">
+                <span class="info-icon">📊</span>
+                <span class="info-text" id="signalText">--</span>
+            </div>
+            <div class="info-item" id="rsiIndicator" style="display:none;">
+                <span class="info-icon">📉</span>
+                <span class="info-text">RSI: <span id="rsiValue">50</span></span>
+            </div>
+            <div class="info-item" id="fearGreedIndicator" style="display:none;">
+                <span class="info-icon">😐</span>
+                <span class="info-text" id="fearGreedText">محايد</span>
+            </div>
+        </div>
+
+        <!-- الشارت -->
+        <div class="chart-area">
+            <div class="chart-toolbar">
+                <div class="timeframe-tabs">
+                    <button class="tf-tab active" data-tf="1">1M</button>
+                    <button class="tf-tab" data-tf="5">5M</button>
+                    <button class="tf-tab" data-tf="15">15M</button>
+                    <button class="tf-tab" data-tf="60">1H</button>
+                </div>
+                <div class="chart-indicators">
+                    <span class="indicator-badge">VOL</span>
+                    <span class="indicator-badge">MA</span>
+                </div>
+            </div>
+
+            <div class="chart-wrapper">
+                <!-- أدوات الرسم -->
+                <div class="drawing-tools">
+                    <button class="drawing-btn" title="خط" onclick="setDrawingTool('line')">📏</button>
+                    <button class="drawing-btn" title="ترند" onclick="setDrawingTool('trend')">📐</button>
+                    <button class="drawing-btn" title="فيبوناتشي" onclick="setDrawingTool('fib')">🔢</button>
+                    <button class="drawing-btn" title="دعم/مقاومة" onclick="setDrawingTool('support')">➖</button>
+                    <button class="drawing-btn" title="مسح" onclick="clearDrawings()">🗑️</button>
+                </div>
+                
+                <canvas id="mainChart" class="chart-canvas"></canvas>
+                
+                <div class="price-display">
+                    <div class="price-label">السعر الحالي</div>
+                    <div class="price-value bullish" id="livePrice">$42,150</div>
+                    <div class="price-change up" id="priceChange">▲ +$45.20 (0.11%)</div>
+                </div>
+
+                <div class="trade-countdown" id="countdown">
+                    <div class="countdown-ring">
+                        <svg width="100" height="100">
+                            <circle class="bg" cx="50" cy="50" r="45"/>
+                            <circle class="progress" id="countdownProgress" cx="50" cy="50" r="45"/>
+                        </svg>
+                        <div class="countdown-number" id="countdownNumber">5</div>
+                    </div>
+                    <div class="countdown-label">انتظر النتيجة</div>
+                </div>
+
+                <div class="volume-bars" id="volumeBars"></div>
+            </div>
+        </div>
+
+        <!-- لوحة التداول -->
+        <div class="trading-panel">
+            <div class="panel-header">
+                <div class="payout-info">
+                    <span class="payout-badge">85%</span>
+                    <span class="payout-text">نسبة الربح</span>
+                </div>
+                <div class="quick-amounts">
+                    <button class="quick-btn" onclick="setAmount(50)">$50</button>
+                    <button class="quick-btn" onclick="setAmount(100)">$100</button>
+                    <button class="quick-btn" onclick="setAmount(500)">$500</button>
+                </div>
+            </div>
+
+            <div class="inputs-row">
+                <div class="input-box">
+                    <span class="input-label">المبلغ</span>
+                    <input type="number" class="input-field" id="tradeAmount" value="100" min="10">
+                </div>
+                <div class="input-box">
+                    <span class="input-label">المدة</span>
+                    <select class="select-field" id="tradeDuration">
+                        <option value="5">5 ثواني</option>
+                        <option value="10">10 ثواني</option>
+                        <option value="15">15 ثانية</option>
+                        <option value="30">30 ثانية</option>
+                        <option value="60">60 ثانية</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="action-btn buy" id="buyBtn" onclick="executeTrade('buy')">
+                    <span class="btn-icon">↑</span>
+                    <span>شراء</span>
+                    <span class="btn-label">CALL</span>
+                </button>
+                <button class="action-btn sell" id="sellBtn" onclick="executeTrade('sell')">
+                    <span class="btn-icon">↓</span>
+                    <span>بيع</span>
+                    <span class="btn-label">PUT</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة اختيار العملة -->
+    <div class="modal-overlay" id="assetModal" onclick="closeAssetModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-handle"></div>
+            <div class="modal-title">اختر العملة</div>
+            <div class="asset-grid" id="assetGrid"></div>
+        </div>
+    </div>
+
+    <!-- نافذة النتيجة -->
+    <div class="result-modal" id="resultModal">
+        <div class="result-card">
+            <div class="result-emoji" id="resultEmoji">🎉</div>
+            <div class="result-title" id="resultTitle">ربحت!</div>
+            <div class="result-amount" id="resultAmount">+$85</div>
+            <div class="result-details" id="resultDetails">تم إضافة الأرباح لرصيدك</div>
+        </div>
+    </div>
+
+    <!-- لوحة الإحصائيات -->
+    <div class="settings-overlay" id="statsOverlay" onclick="closeStatsPanel()"></div>
+    <div class="stats-panel" id="statsPanel">
+        <div class="stats-header">
+            <div class="stats-title">📊 إحصائياتك</div>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="statTrades">0</div>
+                <div class="stat-label">إجمالي الصفقات</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statWinRate">0%</div>
+                <div class="stat-label">نسبة الفوز</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statProfit">$0</div>
+                <div class="stat-label">إجمالي الربح</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statStreak">0</div>
+                <div class="stat-label">أعلى سلسلة</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statBigWin">$0</div>
+                <div class="stat-label">أكبر ربح</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statVolume">$0</div>
+                <div class="stat-label">حجم التداول</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statSession">0د</div>
+                <div class="stat-label">مدة الجلسة</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statRank">#0</div>
+                <div class="stat-label">الترتيب العالمي</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- لوحة الإنجازات -->
+    <div class="settings-overlay" id="achievementsOverlay" onclick="closeAchievementsPanel()"></div>
+    <div class="stats-panel" id="achievementsPanel">
+        <div class="stats-header">
+            <div class="stats-title">🏆 الإنجازات</div>
+        </div>
+        <div class="achievements-grid" id="achievementsGrid">
+            <!-- سيتم تحديثها ديناميكياً -->
+        </div>
+    </div>
+
+    <!-- لوحة الإعدادات -->
+    <div class="settings-overlay" id="settingsOverlay" onclick="closeSettings()"></div>
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-header">
+            <div class="settings-title">⚙️ الإعدادات</div>
+        </div>
+        <div class="settings-body">
+            <div class="settings-section">
+                <div class="settings-section-title">📊 المؤشرات الفنية</div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">📈</div>
+                        <span>المتوسط المتحرك (MA)</span>
+                    </div>
+                    <div class="toggle-switch" id="toggleMA" onclick="toggleSetting('showMA')"></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">📶</div>
+                        <span>حجم التداول (Volume)</span>
+                    </div>
+                    <div class="toggle-switch active" id="toggleVolume" onclick="toggleSetting('showVolume')"></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">📉</div>
+                        <span>مؤشر RSI</span>
+                    </div>
+                    <div class="toggle-switch" id="toggleRSI" onclick="toggleSetting('showRSI')"></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">〰️</div>
+                        <span>MACD</span>
+                    </div>
+                    <div class="toggle-switch" id="toggleMACD" onclick="toggleSetting('showMACD')"></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">🎯</div>
+                        <span>Bollinger Bands</span>
+                    </div>
+                    <div class="toggle-switch" id="toggleBB" onclick="toggleSetting('showBB')"></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">🔮</div>
+                        <span>إشارات التداول</span>
+                    </div>
+                    <div class="toggle-switch" id="toggleSignals" onclick="toggleSetting('showSignals')"></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">😱</div>
+                        <span>مؤشر الخوف والطمع</span>
+                    </div>
+                    <div class="toggle-switch" id="toggleFearGreed" onclick="toggleSetting('showFearGreed')"></div>
+                </div>
+            </div>
+            <div class="settings-section">
+                <div class="settings-section-title">🛡️ إدارة المخاطر</div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">🛑</div>
+                        <span>حماية Stop Loss (20%)</span>
+                    </div>
+                    <div class="toggle-switch" id="toggleStopLoss" onclick="toggleSetting('stopLossEnabled')"></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">🎯</div>
+                        <span>جني أرباح Take Profit (50%)</span>
+                    </div>
+                    <div class="toggle-switch" id="toggleTakeProfit" onclick="toggleSetting('takeProfitEnabled')"></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">🎲</div>
+                        <span>نظام Martingale</span>
+                    </div>
+                    <div class="toggle-switch" id="toggleMartingale" onclick="toggleSetting('martingaleEnabled')"></div>
+                </div>
+            </div>
+            <div class="settings-section">
+                <div class="settings-section-title">🤖 التداول الآلي</div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">🤖</div>
+                        <span>تفعيل البوت (تجريبي فقط)</span>
+                    </div>
+                    <div class="toggle-switch" id="toggleAutoTrade" onclick="toggleSetting('autoTradeEnabled')"></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">📢</div>
+                        <span>إشعارات النشاط</span>
+                    </div>
+                    <div class="toggle-switch active" id="toggleActivity" onclick="toggleSetting('showActivity')"></div>
+                </div>
+            </div>
+            <div class="settings-section">
+                <div class="settings-section-title">🔔 عام</div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">🔊</div>
+                        <span>الأصوات</span>
+                    </div>
+                    <div class="toggle-switch active" id="toggleSound" onclick="toggleSetting('soundEnabled')"></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <div class="setting-icon">📳</div>
+                        <span>الاهتزاز</span>
+                    </div>
+                    <div class="toggle-switch active" id="toggleVibrate" onclick="toggleSetting('vibrateEnabled')"></div>
+                </div>
+            </div>
+            <div class="settings-section">
+                <div class="settings-section-title">ℹ️ معلومات</div>
+                <div class="setting-item" style="opacity: 0.7;">
+                    <div class="setting-label">
+                        <div class="setting-icon">🏆</div>
+                        <span>المستوى: <span id="settingsLevel">1</span></span>
+                    </div>
+                </div>
+                <div class="setting-item" style="opacity: 0.7;">
+                    <div class="setting-label">
+                        <div class="setting-icon">⭐</div>
+                        <span>XP: <span id="settingsXP">0</span></span>
+                    </div>
+                </div>
+                <div class="setting-item" style="opacity: 0.5;">
+                    <div class="setting-label">
+                        <div class="setting-icon">📱</div>
+                        <span>الإصدار 3.0 Pro</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ نظام الحسابات ============
+        let accountMode = 'real'; // 'real' أو 'demo'
+        let realBalance = 0;
+        let demoBalance = 10000;
+        
+        function switchAccount(mode) {
+            accountMode = mode;
+            
+            // تحديث الأزرار
+            document.querySelectorAll('.account-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector('.account-btn.' + mode).classList.add('active');
+            
+            // تحديث العرض
+            if (mode === 'real') {
+                document.getElementById('realBalanceBox').style.display = 'block';
+                document.getElementById('demoBalanceBox').style.display = 'none';
+                document.getElementById('accountModeLabel').textContent = 'الرصيد الحقيقي';
+                document.getElementById('walletBalanceMain').style.color = 'var(--primary)';
+                balance = realBalance;
+            } else {
+                document.getElementById('realBalanceBox').style.display = 'none';
+                document.getElementById('demoBalanceBox').style.display = 'block';
+                document.getElementById('accountModeLabel').textContent = '🎮 الرصيد التجريبي';
+                document.getElementById('walletBalanceMain').style.color = '#00d4ff';
+                balance = demoBalance;
+            }
+            
+            updateBalance();
+        }
+        
+        // ============ البيانات ============
+        const ASSETS = [
+            { id: 'BTC', name: 'Bitcoin', symbol: 'BTC/USD', icon: '₿', color: '#f7931a', price: 42150, change: 2.45 },
+            { id: 'ETH', name: 'Ethereum', symbol: 'ETH/USD', icon: 'Ξ', color: '#627eea', price: 2250, change: 1.82 },
+            { id: 'BNB', name: 'BNB', symbol: 'BNB/USD', icon: 'B', color: '#f3ba2f', price: 310, change: -0.54 },
+            { id: 'SOL', name: 'Solana', symbol: 'SOL/USD', icon: 'S', color: '#00ffa3', price: 98, change: 5.21 },
+            { id: 'XRP', name: 'Ripple', symbol: 'XRP/USD', icon: 'X', color: '#00aae4', price: 0.62, change: 0.95 },
+            { id: 'DOGE', name: 'Dogecoin', symbol: 'DOGE/USD', icon: 'D', color: '#c3a634', price: 0.08, change: -1.23 },
+            { id: 'ADA', name: 'Cardano', symbol: 'ADA/USD', icon: 'A', color: '#0033ad', price: 0.45, change: 1.15 },
+            { id: 'DOT', name: 'Polkadot', symbol: 'DOT/USD', icon: '●', color: '#e6007a', price: 7.25, change: -0.88 }
+        ];
+
+        // ============ المتغيرات ============
+        let balance = 0;
+        let currentAsset = ASSETS[0];
+        let currentPrice = currentAsset.price;
+        let priceHistory = [];
+        let isTrading = false;
+        let canvas, ctx;
+
+        // ============ نظام الذكاء - صعوبة الفوز ============
+        let consecutiveWins = 0;
+        let totalTrades = 0;
+        let playerDirection = null;
+        const BASE_WIN_RATE = 0.40; // 40% فرصة فوز أساسية
+        const WIN_REDUCTION = 0.08; // تقليل 8% بعد كل فوز متتالي
+        const MANIPULATION_RATE = 0.65; // 65% تلاعب بالاتجاه ضد اللاعب
+
+        // ============ الإعدادات المتقدمة ============
+        let settings = {
+            showMA: false,
+            showVolume: true,
+            showRSI: false,
+            showMACD: false,
+            showBB: false,
+            showSignals: false,
+            showFearGreed: false,
+            stopLossEnabled: false,
+            takeProfitEnabled: false,
+            martingaleEnabled: false,
+            autoTradeEnabled: false,
+            showActivity: true,
+            soundEnabled: true,
+            vibrateEnabled: true
+        };
+
+        // ============ التهيئة ============
+        window.onload = function() {
+            initLoading();
+        };
+
+        function initLoading() {
+            const bar = document.getElementById('loadingBar');
+            const status = document.getElementById('loadingStatus');
+            const messages = ['CONNECTING...', 'LOADING ASSETS...', 'SYNCING DATA...', 'READY'];
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 20;
+                if (progress > 100) progress = 100;
+                
+                bar.style.width = progress + '%';
+                status.textContent = messages[Math.min(Math.floor(progress / 30), 3)];
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        document.getElementById('splash').classList.add('hidden');
+                        document.getElementById('app').classList.add('visible');
+                        initApp();
+                    }, 500);
+                }
+            }, 150);
+        }
+
+        function initApp() {
+            initChart();
+            initAssetGrid();
+            initVolumeBars();
+            startPriceEngine();
+            loadBalance();
+        }
+
+        // ============ الشارت ============
+        function initChart() {
+            canvas = document.getElementById('mainChart');
+            ctx = canvas.getContext('2d');
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // تهيئة البيانات - حركة سلسة
+            let tempPrice = currentPrice;
+            for (let i = 0; i < 150; i++) {
+                tempPrice += (Math.random() - 0.5) * currentPrice * 0.001;
+                priceHistory.push(tempPrice);
+            }
+        }
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * 2;
+            canvas.height = rect.height * 2;
+            ctx.scale(2, 2);
+        }
+
+        function drawChart() {
+            const w = canvas.width / 2;
+            const h = canvas.height / 2;
+            
+            ctx.clearRect(0, 0, w, h);
+            
+            // الشبكة
+            ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 8; i++) {
+                const y = (h / 8) * i;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+            
+            if (priceHistory.length < 2) return;
+            
+            const minP = Math.min(...priceHistory) * 0.999;
+            const maxP = Math.max(...priceHistory) * 1.001;
+            const range = maxP - minP;
+            
+            // المنطقة المظللة
+            ctx.beginPath();
+            priceHistory.forEach((p, i) => {
+                const x = (i / (priceHistory.length - 1)) * w;
+                const y = h - ((p - minP) / range) * h * 0.85 - h * 0.1;
+                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            });
+            ctx.lineTo(w, h);
+            ctx.lineTo(0, h);
+            ctx.closePath();
+            
+            const gradient = ctx.createLinearGradient(0, 0, 0, h);
+            const isUp = priceHistory[priceHistory.length - 1] >= priceHistory[priceHistory.length - 2];
+            
+            if (isUp) {
+                gradient.addColorStop(0, 'rgba(0, 255, 136, 0.15)');
+                gradient.addColorStop(1, 'rgba(0, 255, 136, 0)');
+            } else {
+                gradient.addColorStop(0, 'rgba(255, 51, 102, 0.15)');
+                gradient.addColorStop(1, 'rgba(255, 51, 102, 0)');
+            }
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // الخط الرئيسي
+            ctx.beginPath();
+            priceHistory.forEach((p, i) => {
+                const x = (i / (priceHistory.length - 1)) * w;
+                const y = h - ((p - minP) / range) * h * 0.85 - h * 0.1;
+                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            });
+            
+            const lineGradient = ctx.createLinearGradient(0, 0, w, 0);
+            lineGradient.addColorStop(0, isUp ? '#00ff88' : '#ff3366');
+            lineGradient.addColorStop(1, isUp ? '#00ffcc' : '#ff6699');
+            
+            ctx.strokeStyle = lineGradient;
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+            
+            // نقطة السعر الحالي
+            const lastY = h - ((priceHistory[priceHistory.length - 1] - minP) / range) * h * 0.85 - h * 0.1;
+            
+            // التوهج
+            ctx.beginPath();
+            ctx.arc(w - 5, lastY, 12, 0, Math.PI * 2);
+            ctx.fillStyle = isUp ? 'rgba(0,255,136,0.2)' : 'rgba(255,51,102,0.2)';
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(w - 5, lastY, 6, 0, Math.PI * 2);
+            ctx.fillStyle = isUp ? '#00ff88' : '#ff3366';
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(w - 5, lastY, 3, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+            
+            // رسم الرسومات المحفوظة
+            if (typeof drawAllDrawings === 'function') {
+                drawAllDrawings();
+            }
+            
+            // ═══ رسم المؤشرات الفنية ═══
+            drawIndicators(w, h, minP, maxP, range);
+        }
+
+        // رسم المؤشرات الفنية على الشارت
+        function drawIndicators(w, h, minP, maxP, range) {
+            // 1. رسم المتوسط المتحرك MA
+            if (settings.showMA && priceHistory.length >= 20) {
+                drawMovingAverage(w, h, minP, range, 20, '#4fc3f7', 2);
+                drawMovingAverage(w, h, minP, range, 50, '#ff9800', 1.5);
+            }
+            
+            // 2. رسم Bollinger Bands
+            if (settings.showBB && priceHistory.length >= 20) {
+                drawBollingerBands(w, h, minP, range);
+            }
+            
+            // 3. رسم RSI في أسفل الشارت
+            if (settings.showRSI && priceHistory.length >= 15) {
+                drawRSIIndicator(w, h);
+            }
+            
+            // 4. رسم MACD
+            if (settings.showMACD && priceHistory.length >= 26) {
+                drawMACDIndicator(w, h);
+            }
+            
+            // 5. إشارات التداول
+            if (settings.showSignals) {
+                drawTradeSignals(w, h, minP, range);
+            }
+        }
+
+        // رسم المتوسط المتحرك
+        function drawMovingAverage(w, h, minP, range, period, color, lineWidth) {
+            if (priceHistory.length < period) return;
+            
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.globalAlpha = 0.8;
+            
+            for (let i = period - 1; i < priceHistory.length; i++) {
+                const slice = priceHistory.slice(i - period + 1, i + 1);
+                const ma = slice.reduce((a, b) => a + b) / period;
+                const x = (i / (priceHistory.length - 1)) * w;
+                const y = h - ((ma - minP) / range) * h * 0.85 - h * 0.1;
+                
+                if (i === period - 1) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+        }
+
+        // رسم Bollinger Bands
+        function drawBollingerBands(w, h, minP, range) {
+            const period = 20;
+            if (priceHistory.length < period) return;
+            
+            const upperBand = [];
+            const middleBand = [];
+            const lowerBand = [];
+            
+            for (let i = period - 1; i < priceHistory.length; i++) {
+                const slice = priceHistory.slice(i - period + 1, i + 1);
+                const sma = slice.reduce((a, b) => a + b) / period;
+                const variance = slice.reduce((sum, p) => sum + Math.pow(p - sma, 2), 0) / period;
+                const stdDev = Math.sqrt(variance);
+                
+                upperBand.push({ x: (i / (priceHistory.length - 1)) * w, y: h - ((sma + stdDev * 2 - minP) / range) * h * 0.85 - h * 0.1 });
+                middleBand.push({ x: (i / (priceHistory.length - 1)) * w, y: h - ((sma - minP) / range) * h * 0.85 - h * 0.1 });
+                lowerBand.push({ x: (i / (priceHistory.length - 1)) * w, y: h - ((sma - stdDev * 2 - minP) / range) * h * 0.85 - h * 0.1 });
+            }
+            
+            // منطقة مظللة بين الباندات
+            ctx.beginPath();
+            ctx.globalAlpha = 0.1;
+            ctx.fillStyle = '#4fc3f7';
+            upperBand.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            for (let i = lowerBand.length - 1; i >= 0; i--) {
+                ctx.lineTo(lowerBand[i].x, lowerBand[i].y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            
+            // الخطوط
+            ctx.strokeStyle = '#4fc3f7';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            
+            // Upper
+            ctx.beginPath();
+            upperBand.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.stroke();
+            
+            // Lower
+            ctx.beginPath();
+            lowerBand.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.stroke();
+            
+            ctx.setLineDash([]);
+        }
+
+        // رسم RSI
+        function drawRSIIndicator(w, h) {
+            const rsiHeight = 40;
+            const rsiTop = h - rsiHeight - 10;
+            
+            // خلفية RSI
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.fillRect(0, rsiTop, w, rsiHeight);
+            
+            // خطوط 30 و 70
+            ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([2, 2]);
+            
+            const y30 = rsiTop + rsiHeight * 0.7;
+            const y70 = rsiTop + rsiHeight * 0.3;
+            
+            ctx.beginPath();
+            ctx.moveTo(0, y30);
+            ctx.lineTo(w, y30);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(0, y70);
+            ctx.lineTo(w, y70);
+            ctx.stroke();
+            
+            ctx.setLineDash([]);
+            
+            // رسم خط RSI
+            ctx.beginPath();
+            ctx.strokeStyle = '#ff9800';
+            ctx.lineWidth = 2;
+            
+            for (let i = 14; i < priceHistory.length; i++) {
+                const slice = priceHistory.slice(0, i + 1);
+                const rsi = calculateRSI(slice);
+                const x = (i / (priceHistory.length - 1)) * w;
+                const y = rsiTop + rsiHeight * (1 - rsi / 100);
+                
+                if (i === 14) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+            
+            // نص RSI
+            const currentRSI = calculateRSI(priceHistory);
+            ctx.fillStyle = currentRSI < 30 ? '#00ff88' : currentRSI > 70 ? '#ff3366' : '#fff';
+            ctx.font = 'bold 10px Cairo';
+            ctx.fillText('RSI: ' + currentRSI.toFixed(0), 5, rsiTop + 12);
+        }
+
+        // رسم MACD
+        function drawMACDIndicator(w, h) {
+            const macdHeight = 35;
+            const macdTop = h - macdHeight - 55;
+            
+            // خلفية
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.fillRect(0, macdTop, w, macdHeight);
+            
+            // خط الصفر
+            ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, macdTop + macdHeight / 2);
+            ctx.lineTo(w, macdTop + macdHeight / 2);
+            ctx.stroke();
+            
+            // رسم MACD histogram
+            const barWidth = w / 50;
+            for (let i = 26; i < priceHistory.length; i++) {
+                const slice = priceHistory.slice(0, i + 1);
+                const macd = calculateMACD(slice);
+                const x = (i / (priceHistory.length - 1)) * w;
+                const barHeight = Math.min(Math.abs(macd) * 500, macdHeight / 2 - 2);
+                
+                ctx.fillStyle = macd >= 0 ? 'rgba(0,255,136,0.7)' : 'rgba(255,51,102,0.7)';
+                if (macd >= 0) {
+                    ctx.fillRect(x - barWidth/2, macdTop + macdHeight/2 - barHeight, barWidth, barHeight);
+                } else {
+                    ctx.fillRect(x - barWidth/2, macdTop + macdHeight/2, barWidth, barHeight);
+                }
+            }
+            
+            // نص MACD
+            const currentMACD = calculateMACD(priceHistory);
+            ctx.fillStyle = currentMACD >= 0 ? '#00ff88' : '#ff3366';
+            ctx.font = 'bold 9px Cairo';
+            ctx.fillText('MACD', 5, macdTop + 10);
+        }
+
+        // رسم إشارات التداول
+        function drawTradeSignals(w, h, minP, range) {
+            const signal = getTradeSignal();
+            
+            if (signal.signal !== 'NEUTRAL' && signal.strength > 50) {
+                const lastX = w - 30;
+                const lastPrice = priceHistory[priceHistory.length - 1];
+                const lastY = h - ((lastPrice - minP) / range) * h * 0.85 - h * 0.1;
+                
+                // رسم السهم
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                
+                if (signal.signal === 'BUY') {
+                    ctx.fillStyle = '#00ff88';
+                    ctx.fillText('⬆', lastX, lastY + 35);
+                } else {
+                    ctx.fillStyle = '#ff3366';
+                    ctx.fillText('⬇', lastX, lastY - 20);
+                }
+                
+                ctx.textAlign = 'left';
+            }
+        }
+
+        // ============ محرك الأسعار الذكي ============
+        let priceDirection = 0;
+        let directionDuration = 0;
+
+        function startPriceEngine() {
+            setInterval(() => {
+                const baseVolatility = currentAsset.id === 'BTC' ? 0.00012 : 0.00018;
+                
+                // تغيير الاتجاه
+                if (directionDuration <= 0) {
+                    // إذا اللاعب في صفقة، نتلاعب ضده
+                    if (isTrading && playerDirection && Math.random() < MANIPULATION_RATE) {
+                        priceDirection = playerDirection === 'buy' ? -1 : 1;
+                    } else {
+                        priceDirection = (Math.random() - 0.5) * 2;
+                    }
+                    directionDuration = Math.floor(Math.random() * 25) + 15;
+                }
+                directionDuration--;
+                
+                const trend = priceDirection * baseVolatility * 0.6;
+                const noise = (Math.random() - 0.5) * baseVolatility * 0.4;
+                
+                currentPrice *= (1 + trend + noise);
+                currentPrice = Math.max(currentPrice, currentAsset.price * 0.88);
+                currentPrice = Math.min(currentPrice, currentAsset.price * 1.12);
+                
+                priceHistory.push(currentPrice);
+                if (priceHistory.length > 150) priceHistory.shift();
+                
+                updatePriceDisplay();
+                drawChart();
+                updateVolumeBars();
+            }, 700);
+        }
+
+        function updatePriceDisplay() {
+            const priceEl = document.getElementById('livePrice');
+            const changeEl = document.getElementById('priceChange');
+            
+            const formatted = currentPrice >= 1 
+                ? '$' + currentPrice.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+                : '$' + currentPrice.toFixed(4);
+            
+            priceEl.textContent = formatted;
+            
+            const oldPrice = priceHistory[priceHistory.length - 2] || currentPrice;
+            const diff = currentPrice - oldPrice;
+            const pct = (diff / oldPrice * 100).toFixed(2);
+            
+            if (diff >= 0) {
+                priceEl.className = 'price-value bullish';
+                changeEl.className = 'price-change up';
+                changeEl.innerHTML = `▲ +$${Math.abs(diff).toFixed(2)} (+${pct}%)`;
+            } else {
+                priceEl.className = 'price-value bearish';
+                changeEl.className = 'price-change down';
+                changeEl.innerHTML = `▼ -$${Math.abs(diff).toFixed(2)} (${pct}%)`;
+            }
+        }
+
+        // ============ أعمدة الحجم ============
+        function initVolumeBars() {
+            const container = document.getElementById('volumeBars');
+            for (let i = 0; i < 30; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'volume-bar';
+                bar.style.height = Math.random() * 30 + 5 + 'px';
+                container.appendChild(bar);
+            }
+        }
+
+        function updateVolumeBars() {
+            const bars = document.querySelectorAll('.volume-bar');
+            bars.forEach(bar => {
+                bar.style.height = Math.random() * 30 + 5 + 'px';
+            });
+        }
+
+        // ============ شبكة العملات ============
+        function initAssetGrid() {
+            const grid = document.getElementById('assetGrid');
+            grid.innerHTML = ASSETS.map(asset => `
+                <div class="asset-card" onclick="selectAsset('${asset.id}')">
+                    <div class="asset-card-header">
+                        <div class="asset-card-logo" style="background: ${asset.color}">${asset.icon}</div>
+                        <div>
+                            <div class="asset-card-name">${asset.name}</div>
+                            <div class="asset-card-symbol">${asset.symbol}</div>
+                        </div>
+                    </div>
+                    <div class="asset-card-price">$${asset.price.toLocaleString()}</div>
+                    <div class="asset-card-change ${asset.change >= 0 ? 'up' : 'down'}">
+                        ${asset.change >= 0 ? '▲' : '▼'} ${Math.abs(asset.change)}%
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ============ اختيار العملة ============
+        function selectAsset(id) {
+            currentAsset = ASSETS.find(a => a.id === id);
+            currentPrice = currentAsset.price;
+            priceHistory = [];
+            let tempPrice = currentPrice;
+            for (let i = 0; i < 150; i++) {
+                tempPrice += (Math.random() - 0.5) * currentPrice * 0.001;
+                priceHistory.push(tempPrice);
+            }
+            
+            document.getElementById('currentAssetLogo').textContent = currentAsset.icon;
+            document.getElementById('currentAssetLogo').style.background = currentAsset.color;
+            document.getElementById('currentAssetName').textContent = currentAsset.symbol;
+            
+            const changeEl = document.getElementById('currentAssetChange');
+            changeEl.className = 'change ' + (currentAsset.change >= 0 ? 'up' : 'down');
+            changeEl.innerHTML = `<span>${currentAsset.change >= 0 ? '▲' : '▼'}</span> ${currentAsset.change >= 0 ? '+' : ''}${currentAsset.change}%`;
+            
+            closeAssetModal();
+        }
+
+        function openAssetModal() {
+            document.getElementById('assetModal').classList.add('visible');
+        }
+
+        function closeAssetModal(e) {
+            if (!e || e.target === document.getElementById('assetModal')) {
+                document.getElementById('assetModal').classList.remove('visible');
+            }
+        }
+
+        // ============ المبالغ السريعة ============
+        function setAmount(val) {
+            document.getElementById('tradeAmount').value = val;
+        }
+
+        // ============ التداول الذكي ============
+        function executeTrade(direction) {
+            if (isTrading) return;
+            
+            const amount = parseFloat(document.getElementById('tradeAmount').value);
+            const duration = parseInt(document.getElementById('tradeDuration').value);
+            
+            if (amount > balance) {
+                alert('رصيد غير كافي!');
+                return;
+            }
+            
+            if (amount < 10) {
+                alert('الحد الأدنى 10$');
+                return;
+            }
+            
+            isTrading = true;
+            playerDirection = direction;
+            totalTrades++;
+            const startPrice = currentPrice;
+            
+            document.getElementById('buyBtn').disabled = true;
+            document.getElementById('sellBtn').disabled = true;
+            
+            // إظهار العداد
+            const countdown = document.getElementById('countdown');
+            const countdownNumber = document.getElementById('countdownNumber');
+            const countdownProgress = document.getElementById('countdownProgress');
+            
+            countdown.style.display = 'flex';
+            countdownNumber.textContent = duration;
+            countdownProgress.style.strokeDashoffset = 0;
+            
+            let timeLeft = duration;
+            const circumference = 283;
+            
+            const timer = setInterval(() => {
+                timeLeft--;
+                countdownNumber.textContent = timeLeft;
+                countdownProgress.style.strokeDashoffset = circumference * (1 - timeLeft / duration);
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    finishTrade(direction, startPrice, amount);
+                }
+            }, 1000);
+        }
+
+        function finishTrade(direction, startPrice, amount) {
+            // إذا كان الحساب تجريبي - دائماً يفوز!
+            if (accountMode === 'demo') {
+                document.getElementById('countdown').style.display = 'none';
+                playerDirection = null;
+                
+                const modal = document.getElementById('resultModal');
+                const emoji = document.getElementById('resultEmoji');
+                const title = document.getElementById('resultTitle');
+                const resultAmount = document.getElementById('resultAmount');
+                const details = document.getElementById('resultDetails');
+                
+                const profit = amount * 0.85;
+                demoBalance += profit;
+                balance = demoBalance;
+                
+                modal.className = 'result-modal visible win';
+                emoji.textContent = '🎉';
+                title.textContent = 'ربحت!';
+                resultAmount.textContent = '+$' + profit.toFixed(0);
+                details.textContent = '🎮 حساب تجريبي - للتعلم فقط';
+                
+                updateBalance();
+                document.getElementById('demoBalance').textContent = demoBalance.toLocaleString();
+                
+                setTimeout(() => {
+                    modal.classList.remove('visible');
+                    isTrading = false;
+                    document.getElementById('buyBtn').disabled = false;
+                    document.getElementById('sellBtn').disabled = false;
+                }, 2500);
+                return;
+            }
+            
+            // الحساب الحقيقي - النظام الذكي
+            let winChance = BASE_WIN_RATE;
+            winChance -= consecutiveWins * WIN_REDUCTION;
+            winChance = Math.max(winChance, 0.12); // حد أدنى 12%
+            
+            // التحقق من الفوز الفعلي
+            const actualWin = (direction === 'buy' && currentPrice > startPrice) || 
+                             (direction === 'sell' && currentPrice < startPrice);
+            
+            // الذكاء: حتى لو فاز فعلياً، ممكن نغير النتيجة
+            let finalWin = actualWin;
+            if (actualWin && Math.random() > winChance) {
+                finalWin = false; // التلاعب
+            }
+            
+            document.getElementById('countdown').style.display = 'none';
+            playerDirection = null;
+            
+            const modal = document.getElementById('resultModal');
+            const emoji = document.getElementById('resultEmoji');
+            const title = document.getElementById('resultTitle');
+            const resultAmount = document.getElementById('resultAmount');
+            const details = document.getElementById('resultDetails');
+            
+            if (finalWin) {
+                const profit = amount * 0.85;
+                balance += profit;
+                realBalance = balance;
+                consecutiveWins++;
+                
+                modal.className = 'result-modal visible win';
+                emoji.textContent = '🎉';
+                title.textContent = 'ربحت!';
+                resultAmount.textContent = '+$' + profit.toFixed(0);
+                details.textContent = 'تم إضافة الأرباح لرصيدك';
+                
+                // إرسال للسيرفر
+                sendToServer('trade:win', { amount: profit });
+            } else {
+                balance -= amount;
+                realBalance = balance;
+                consecutiveWins = 0; // تصفير عند الخسارة
+                
+                modal.className = 'result-modal visible lose';
+                emoji.textContent = '😔';
+                title.textContent = 'خسرت!';
+                resultAmount.textContent = '-$' + amount.toFixed(0);
+                details.textContent = 'حظ أوفر المرة القادمة';
+                
+                // إرسال للسيرفر
+                sendToServer('trade:lose', { amount: amount });
+            }
+            
+            updateBalance();
+            document.getElementById('realBalance').textContent = realBalance.toLocaleString();
+            
+            setTimeout(() => {
+                modal.classList.remove('visible');
+                isTrading = false;
+                document.getElementById('buyBtn').disabled = false;
+                document.getElementById('sellBtn').disabled = false;
+            }, 2500);
+        }
+
+        // ============ الرصيد ============
+        function loadBalance() {
+            // طلب الرصيد من السيرفر
+            sendToServer('getBalance', {});
+        }
+
+        function updateBalance() {
+            document.getElementById('walletBalance').textContent = 
+                balance.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        }
+
+        // ============ التواصل مع السيرفر ============
+        function sendToServer(event, data) {
+            fetch('https://sixtytrade/' + event, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            }).catch(() => {});
+        }
+
+        // استقبال من السيرفر
+        window.addEventListener('message', function(e) {
+            const data = e.data;
+            
+            if (data.action === 'setBalance') {
+                realBalance = data.balance;
+                document.getElementById('realBalance').textContent = realBalance.toLocaleString();
+                
+                if (accountMode === 'real') {
+                    balance = realBalance;
+                    updateBalance();
+                }
+            }
+        });
+
+        // ============ أزرار الإطار الزمني ============
+        document.querySelectorAll('.tf-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.tf-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+
+        // ============ الإعدادات ============
+        function openSettings() {
+            document.getElementById('settingsPanel').classList.add('visible');
+            document.getElementById('settingsOverlay').classList.add('visible');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsPanel').classList.remove('visible');
+            document.getElementById('settingsOverlay').classList.remove('visible');
+        }
+
+        function toggleSetting(setting) {
+            settings[setting] = !settings[setting];
+            
+            // تحديث شكل الزر
+            const toggleMap = {
+                'showMA': 'toggleMA',
+                'showVolume': 'toggleVolume',
+                'showRSI': 'toggleRSI',
+                'showMACD': 'toggleMACD',
+                'showBB': 'toggleBB',
+                'showSignals': 'toggleSignals',
+                'showFearGreed': 'toggleFearGreed',
+                'stopLossEnabled': 'toggleStopLoss',
+                'takeProfitEnabled': 'toggleTakeProfit',
+                'martingaleEnabled': 'toggleMartingale',
+                'autoTradeEnabled': 'toggleAutoTrade',
+                'showActivity': 'toggleActivity',
+                'soundEnabled': 'toggleSound',
+                'vibrateEnabled': 'toggleVibrate'
+            };
+            
+            const toggleEl = document.getElementById(toggleMap[setting]);
+            if (toggleEl) {
+                if (settings[setting]) {
+                    toggleEl.classList.add('active');
+                } else {
+                    toggleEl.classList.remove('active');
+                }
+            }
+            
+            // تحديث عرض المؤشرات
+            updateIndicatorsDisplay();
+            saveSettings();
+        }
+
+        // تحديث عرض المؤشرات في الشريط
+        function updateIndicatorsDisplay() {
+            document.getElementById('signalIndicator').style.display = settings.showSignals ? 'flex' : 'none';
+            document.getElementById('rsiIndicator').style.display = settings.showRSI ? 'flex' : 'none';
+            document.getElementById('fearGreedIndicator').style.display = settings.showFearGreed ? 'flex' : 'none';
+        }
+
+        // ═══ نظام الأخبار الديناميكي ═══
+        const newsMessages = [
+            { type: 'live', text: '🔴 بث مباشر - الأسواق نشطة الآن' },
+            { type: 'up', text: '📈 BTC ارتفع +3.2% خلال آخر ساعة' },
+            { type: 'down', text: '📉 ETH ينخفض -1.5% مع ضغط البيع' },
+            { type: 'up', text: '🚀 SOL يخترق مقاومة $100 بقوة' },
+            { type: 'live', text: '⚡ حجم التداول يتجاوز $50 مليار' },
+            { type: 'up', text: '💎 BNB يسجل قمة أسبوعية جديدة' },
+            { type: 'down', text: '⚠️ XRP يختبر دعم $0.60' },
+            { type: 'live', text: '🎯 إشارة شراء قوية على DOGE' },
+            { type: 'up', text: '🔥 ADA +5% بعد تحديث الشبكة' },
+            { type: 'down', text: '📊 مؤشر الخوف والطمع: 65 (طمع)' },
+            { type: 'live', text: '💰 حوت يشتري 1000 BTC' },
+            { type: 'up', text: '🌙 DOT يرتفع +4% في التداول الآسيوي' },
+            { type: 'live', text: '📢 قرار الفيدرالي خلال ساعات' },
+            { type: 'up', text: '🏆 متداول ربح $50,000 اليوم' },
+            { type: 'down', text: '⏰ تصفية $100M في العقود الآجلة' },
+            { type: 'live', text: '🔔 تنبيه: تذبذب عالي متوقع' },
+            { type: 'up', text: '💹 RSI يشير لفرصة شراء' },
+            { type: 'down', text: '📉 MACD يعطي إشارة بيع' },
+            { type: 'live', text: '🌐 أكثر من 10,000 متداول نشط الآن' },
+            { type: 'up', text: '✨ مكافأة 100% على الإيداع الأول' },
+            { type: 'live', text: '🎮 جرب الحساب التجريبي مجاناً' },
+            { type: 'up', text: '🏅 بطولة الأسبوع: جائزة $10,000' },
+            { type: 'down', text: '⚡ سرعة تنفيذ < 50ms' },
+            { type: 'live', text: '💎 VIP: ربح يصل لـ 93%' }
+        ];
+
+        function initNewsBar() {
+            const newsScroll = document.getElementById('newsScroll');
+            let html = '';
+            
+            // نكرر الرسائل مرتين للتمرير السلس
+            for (let i = 0; i < 2; i++) {
+                newsMessages.forEach(news => {
+                    html += `<div class="news-item"><span class="dot ${news.type}"></span> ${news.text}</div>`;
+                });
+            }
+            
+            newsScroll.innerHTML = html;
+        }
+
+        // تحديث الأخبار بشكل دوري
+        function updateDynamicNews() {
+            const randomNews = newsMessages[Math.floor(Math.random() * newsMessages.length)];
+            // يمكن إضافة أخبار ديناميكية هنا
+        }
+
+        // ═══ لوحات الإحصائيات والإنجازات ═══
+        function showStatsPanel() {
+            updateStatsPanel();
+            document.getElementById('statsOverlay').classList.add('visible');
+            document.getElementById('statsPanel').classList.add('visible');
+        }
+
+        function closeStatsPanel() {
+            document.getElementById('statsOverlay').classList.remove('visible');
+            document.getElementById('statsPanel').classList.remove('visible');
+        }
+
+        function updateStatsPanel() {
+            document.getElementById('statTrades').textContent = sessionStats.trades;
+            document.getElementById('statWinRate').textContent = sessionStats.trades > 0 
+                ? ((sessionStats.wins / sessionStats.trades) * 100).toFixed(1) + '%' : '0%';
+            document.getElementById('statProfit').textContent = '$' + sessionStats.profit.toFixed(0);
+            document.getElementById('statStreak').textContent = detailedStats.maxWinStreak;
+            document.getElementById('statBigWin').textContent = '$' + detailedStats.biggestWin.toFixed(0);
+            document.getElementById('statVolume').textContent = '$' + detailedStats.totalVolume.toFixed(0);
+            document.getElementById('statSession').textContent = getSessionDuration();
+            document.getElementById('statRank').textContent = '#' + globalRank;
+        }
+
+        function showAchievementsPanel() {
+            updateAchievementsPanel();
+            document.getElementById('achievementsOverlay').classList.add('visible');
+            document.getElementById('achievementsPanel').classList.add('visible');
+        }
+
+        function closeAchievementsPanel() {
+            document.getElementById('achievementsOverlay').classList.remove('visible');
+            document.getElementById('achievementsPanel').classList.remove('visible');
+        }
+
+        function updateAchievementsPanel() {
+            const grid = document.getElementById('achievementsGrid');
+            let html = '';
+            
+            Object.keys(achievements).forEach(key => {
+                const ach = achievements[key];
+                html += `
+                    <div class="achievement-card ${ach.unlocked ? 'unlocked' : ''}">
+                        <div class="achievement-icon">${ach.icon}</div>
+                        <div class="achievement-name">${ach.name}</div>
+                    </div>
+                `;
+            });
+            
+            grid.innerHTML = html;
+        }
+
+        // تحديث المؤشرات بشكل دوري
+        function updateIndicators() {
+            // RSI
+            if (settings.showRSI) {
+                const rsi = calculateRSI(priceHistory);
+                document.getElementById('rsiValue').textContent = rsi.toFixed(0);
+                const rsiEl = document.getElementById('rsiIndicator');
+                rsiEl.style.color = rsi < 30 ? 'var(--success)' : rsi > 70 ? 'var(--danger)' : '#aaa';
+            }
+            
+            // إشارات التداول
+            if (settings.showSignals) {
+                const signal = getTradeSignal();
+                const signalEl = document.getElementById('signalText');
+                signalEl.textContent = signal.signal === 'BUY' ? '🟢 شراء' : 
+                                       signal.signal === 'SELL' ? '🔴 بيع' : '⚪ انتظر';
+            }
+            
+            // الخوف والطمع
+            if (settings.showFearGreed) {
+                const fg = getFearGreedIndex();
+                const fgEl = document.getElementById('fearGreedText');
+                const fgIcon = document.querySelector('#fearGreedIndicator .info-icon');
+                if (fg < 25) { fgEl.textContent = 'خوف شديد'; fgIcon.textContent = '😱'; }
+                else if (fg < 45) { fgEl.textContent = 'خوف'; fgIcon.textContent = '😰'; }
+                else if (fg < 55) { fgEl.textContent = 'محايد'; fgIcon.textContent = '😐'; }
+                else if (fg < 75) { fgEl.textContent = 'طمع'; fgIcon.textContent = '😊'; }
+                else { fgEl.textContent = 'طمع شديد'; fgIcon.textContent = '🤑'; }
+            }
+            
+            // تحديث المستوى والـ XP
+            document.getElementById('displayLevel').textContent = playerLevel;
+            document.getElementById('displayXP').textContent = playerXP;
+            document.getElementById('settingsLevel').textContent = playerLevel;
+            document.getElementById('settingsXP').textContent = playerXP;
+        }
+
+        // تحديث كل ثانية
+        setInterval(updateIndicators, 1000);
+
+        // تهيئة الأخبار عند التحميل
+        initNewsBar();
+
+        // ============ أدوات الرسم ============
+        let currentDrawingTool = null;
+        let drawings = [];
+        let isDrawing = false;
+        let drawStart = null;
+
+        function setDrawingTool(tool) {
+            // إزالة active من كل الأزرار
+            document.querySelectorAll('.drawing-btn').forEach(btn => btn.classList.remove('active'));
+            
+            if (currentDrawingTool === tool) {
+                currentDrawingTool = null;
+            } else {
+                currentDrawingTool = tool;
+                // تفعيل الزر المحدد
+                event.target.classList.add('active');
+            }
+        }
+
+        function clearDrawings() {
+            drawings = [];
+            drawChart();
+        }
+
+        // إضافة أحداث الرسم على الشارت
+        canvas.addEventListener('mousedown', function(e) {
+            if (!currentDrawingTool) return;
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            drawStart = {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        });
+
+        canvas.addEventListener('mousemove', function(e) {
+            if (!isDrawing || !currentDrawingTool) return;
+            const rect = canvas.getBoundingClientRect();
+            const currentPos = {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+            
+            // إعادة رسم الشارت مع الخط المؤقت
+            drawChart();
+            drawTemporaryLine(drawStart, currentPos);
+        });
+
+        canvas.addEventListener('mouseup', function(e) {
+            if (!isDrawing || !currentDrawingTool) return;
+            isDrawing = false;
+            
+            const rect = canvas.getBoundingClientRect();
+            const drawEnd = {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+            
+            // حفظ الرسم
+            drawings.push({
+                type: currentDrawingTool,
+                start: drawStart,
+                end: drawEnd
+            });
+            
+            drawChart();
+        });
+
+        // رسم خط مؤقت
+        function drawTemporaryLine(start, end) {
+            ctx.beginPath();
+            ctx.moveTo(start.x, start.y);
+            ctx.lineTo(end.x, end.y);
+            ctx.strokeStyle = getDrawingColor();
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // رسم كل الرسومات المحفوظة
+        function drawAllDrawings() {
+            drawings.forEach(d => {
+                ctx.beginPath();
+                ctx.moveTo(d.start.x, d.start.y);
+                ctx.lineTo(d.end.x, d.end.y);
+                ctx.strokeStyle = getDrawingColor(d.type);
+                ctx.lineWidth = 2;
+                
+                if (d.type === 'support') {
+                    ctx.setLineDash([10, 5]);
+                }
+                
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                // رسم فيبوناتشي
+                if (d.type === 'fib') {
+                    const levels = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+                    const height = d.end.y - d.start.y;
+                    
+                    levels.forEach(level => {
+                        const y = d.start.y + height * level;
+                        ctx.beginPath();
+                        ctx.moveTo(0, y);
+                        ctx.lineTo(canvas.width, y);
+                        ctx.strokeStyle = `rgba(255, 215, 0, ${0.3 + level * 0.3})`;
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                        
+                        ctx.fillStyle = '#ffd700';
+                        ctx.font = '10px Cairo';
+                        ctx.fillText((level * 100).toFixed(1) + '%', 5, y - 3);
+                    });
+                }
+            });
+        }
+
+        function getDrawingColor(type) {
+            const colors = {
+                'line': '#00d4ff',
+                'trend': '#ffd700',
+                'fib': '#ff6b35',
+                'support': '#00ff88'
+            };
+            return colors[type] || '#fff';
+        }
+
+        // ============ مميزات إضافية ============
+        
+        // تأثير الاهتزاز
+        function vibrate(pattern) {
+            if (settings.vibrateEnabled && navigator.vibrate) {
+                navigator.vibrate(pattern);
+            }
+        }
+
+        // تأثير بصري للفوز
+        function winEffect() {
+            vibrate([100, 50, 100, 50, 200]);
+            document.body.style.animation = 'flash-win 0.5s';
+            setTimeout(() => document.body.style.animation = '', 500);
+        }
+
+        // تأثير بصري للخسارة
+        function loseEffect() {
+            vibrate([200, 100, 200]);
+            document.body.style.animation = 'flash-lose 0.3s';
+            setTimeout(() => document.body.style.animation = '', 300);
+        }
+
+        // إضافة CSS للتأثيرات
+        const effectStyles = document.createElement('style');
+        effectStyles.textContent = `
+            @keyframes flash-win {
+                0%, 100% { filter: none; }
+                50% { filter: brightness(1.3) saturate(1.5); }
+            }
+            @keyframes flash-lose {
+                0%, 100% { filter: none; }
+                50% { filter: brightness(0.7) saturate(0.5); }
+            }
+        `;
+        document.head.appendChild(effectStyles);
+
+        // دعم اللمس للرسم
+        canvas.addEventListener('touchstart', function(e) {
+            if (!currentDrawingTool) return;
+            e.preventDefault();
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            drawStart = {
+                x: touch.clientX - rect.left,
+                y: touch.clientY - rect.top
+            };
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', function(e) {
+            if (!isDrawing || !currentDrawingTool) return;
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            const currentPos = {
+                x: touch.clientX - rect.left,
+                y: touch.clientY - rect.top
+            };
+            drawChart();
+            drawTemporaryLine(drawStart, currentPos);
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', function(e) {
+            if (!isDrawing || !currentDrawingTool) return;
+            isDrawing = false;
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.changedTouches[0];
+            const drawEnd = {
+                x: touch.clientX - rect.left,
+                y: touch.clientY - rect.top
+            };
+            drawings.push({
+                type: currentDrawingTool,
+                start: drawStart,
+                end: drawEnd
+            });
+            drawChart();
+        });
+
+        // إظهار إشعار
+        function showNotification(message, type = 'info') {
+            const notif = document.createElement('div');
+            notif.className = 'notification ' + type;
+            notif.innerHTML = message;
+            notif.style.cssText = `
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                padding: 12px 24px;
+                background: ${type === 'success' ? 'var(--success)' : type === 'error' ? 'var(--danger)' : 'var(--primary)'};
+                color: #000;
+                border-radius: 12px;
+                font-weight: 600;
+                z-index: 9999;
+                animation: slideDown 0.3s ease;
+            `;
+            document.body.appendChild(notif);
+            setTimeout(() => {
+                notif.style.animation = 'slideUp 0.3s ease';
+                setTimeout(() => notif.remove(), 300);
+            }, 2500);
+        }
+
+        // إحصائيات الجلسة
+        let sessionStats = {
+            trades: 0,
+            wins: 0,
+            losses: 0,
+            profit: 0,
+            startBalance: 0
+        };
+
+        // حفظ الإعدادات
+        function saveSettings() {
+            localStorage.setItem('lstrade_settings', JSON.stringify(settings));
+        }
+
+        // تحميل الإعدادات
+        function loadSettings() {
+            const saved = localStorage.getItem('lstrade_settings');
+            if (saved) {
+                settings = { ...settings, ...JSON.parse(saved) };
+                updateSettingsUI();
+            }
+        }
+
+        function updateSettingsUI() {
+            // المؤشرات الفنية
+            const toggleMap = {
+                'showMA': 'toggleMA',
+                'showVolume': 'toggleVolume',
+                'showRSI': 'toggleRSI',
+                'showMACD': 'toggleMACD',
+                'showBB': 'toggleBB',
+                'showSignals': 'toggleSignals',
+                'showFearGreed': 'toggleFearGreed',
+                'stopLossEnabled': 'toggleStopLoss',
+                'takeProfitEnabled': 'toggleTakeProfit',
+                'martingaleEnabled': 'toggleMartingale',
+                'autoTradeEnabled': 'toggleAutoTrade',
+                'showActivity': 'toggleActivity',
+                'soundEnabled': 'toggleSound',
+                'vibrateEnabled': 'toggleVibrate'
+            };
+            
+            Object.keys(toggleMap).forEach(key => {
+                const el = document.getElementById(toggleMap[key]);
+                if (el) {
+                    el.classList.toggle('active', settings[key]);
+                }
+            });
+            
+            // تحديث عرض المؤشرات
+            if (typeof updateIndicatorsDisplay === 'function') {
+                updateIndicatorsDisplay();
+            }
+        }
+
+        // تهيئة عند التحميل
+        loadSettings();
+
+        // إضافة CSS للإشعارات
+        const notifStyles = document.createElement('style');
+        notifStyles.textContent = `
+            @keyframes slideDown {
+                from { transform: translateX(-50%) translateY(-100%); opacity: 0; }
+                to { transform: translateX(-50%) translateY(0); opacity: 1; }
+            }
+            @keyframes slideUp {
+                from { transform: translateX(-50%) translateY(0); opacity: 1; }
+                to { transform: translateX(-50%) translateY(-100%); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(notifStyles);
+
+        // ═══════════════════════════════════════════════════════════════
+        // ══════════════════ 50 ميزة إضافية جديدة ══════════════════════
+        // ═══════════════════════════════════════════════════════════════
+
+        // ═══ 1. نظام الإنجازات ═══
+        const achievements = {
+            firstTrade: { name: 'أول صفقة', icon: '🎯', unlocked: false },
+            tenTrades: { name: '10 صفقات', icon: '🔥', unlocked: false },
+            fiftyTrades: { name: '50 صفقة', icon: '💪', unlocked: false },
+            hundredTrades: { name: '100 صفقة', icon: '🏆', unlocked: false },
+            firstWin: { name: 'أول ربح', icon: '✨', unlocked: false },
+            tenWins: { name: '10 انتصارات', icon: '⭐', unlocked: false },
+            bigWin: { name: 'ربح كبير +500$', icon: '💰', unlocked: false },
+            streak3: { name: '3 انتصارات متتالية', icon: '🔥', unlocked: false },
+            streak5: { name: '5 انتصارات متتالية', icon: '🌟', unlocked: false },
+            millionaire: { name: 'مليونير', icon: '👑', unlocked: false },
+            allAssets: { name: 'تداول كل العملات', icon: '🌍', unlocked: false },
+            nightTrader: { name: 'تاجر الليل', icon: '🌙', unlocked: false },
+            speedTrader: { name: 'تاجر سريع', icon: '⚡', unlocked: false },
+            patientTrader: { name: 'تاجر صبور', icon: '🧘', unlocked: false },
+            riskTaker: { name: 'مجازف', icon: '🎲', unlocked: false }
+        };
+        let tradedAssets = new Set();
+
+        function checkAchievements() {
+            const hour = new Date().getHours();
+            
+            if (sessionStats.trades >= 1 && !achievements.firstTrade.unlocked) {
+                unlockAchievement('firstTrade');
+            }
+            if (sessionStats.trades >= 10 && !achievements.tenTrades.unlocked) {
+                unlockAchievement('tenTrades');
+            }
+            if (sessionStats.trades >= 50 && !achievements.fiftyTrades.unlocked) {
+                unlockAchievement('fiftyTrades');
+            }
+            if (sessionStats.trades >= 100 && !achievements.hundredTrades.unlocked) {
+                unlockAchievement('hundredTrades');
+            }
+            if (sessionStats.wins >= 1 && !achievements.firstWin.unlocked) {
+                unlockAchievement('firstWin');
+            }
+            if (sessionStats.wins >= 10 && !achievements.tenWins.unlocked) {
+                unlockAchievement('tenWins');
+            }
+            if (consecutiveWins >= 3 && !achievements.streak3.unlocked) {
+                unlockAchievement('streak3');
+            }
+            if (consecutiveWins >= 5 && !achievements.streak5.unlocked) {
+                unlockAchievement('streak5');
+            }
+            if (balance >= 1000000 && !achievements.millionaire.unlocked) {
+                unlockAchievement('millionaire');
+            }
+            if (hour >= 22 || hour <= 5) {
+                if (!achievements.nightTrader.unlocked) {
+                    unlockAchievement('nightTrader');
+                }
+            }
+            if (tradedAssets.size >= ASSETS.length && !achievements.allAssets.unlocked) {
+                unlockAchievement('allAssets');
+            }
+        }
+
+        function unlockAchievement(key) {
+            achievements[key].unlocked = true;
+            showAchievement(achievements[key]);
+            saveAchievements();
+        }
+
+        function showAchievement(ach) {
+            const div = document.createElement('div');
+            div.innerHTML = `
+                <div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+                    background:linear-gradient(135deg,#ffd700,#ff8c00);padding:30px;border-radius:20px;
+                    text-align:center;z-index:99999;animation:achievementPop 0.5s ease;">
+                    <div style="font-size:60px;margin-bottom:10px;">${ach.icon}</div>
+                    <div style="font-size:24px;font-weight:bold;color:#000;">إنجاز جديد!</div>
+                    <div style="font-size:18px;color:#333;margin-top:5px;">${ach.name}</div>
+                </div>
+            `;
+            document.body.appendChild(div);
+            vibrate([100, 50, 100, 50, 100]);
+            setTimeout(() => div.remove(), 3000);
+        }
+
+        function saveAchievements() {
+            localStorage.setItem('lstrade_achievements', JSON.stringify(achievements));
+        }
+
+        function loadAchievements() {
+            const saved = localStorage.getItem('lstrade_achievements');
+            if (saved) {
+                Object.assign(achievements, JSON.parse(saved));
+            }
+        }
+        loadAchievements();
+
+        // ═══ 2. نظام المستويات والخبرة ═══
+        let playerLevel = 1;
+        let playerXP = 0;
+        const XP_PER_LEVEL = 1000;
+
+        function addXP(amount) {
+            playerXP += amount;
+            while (playerXP >= XP_PER_LEVEL) {
+                playerXP -= XP_PER_LEVEL;
+                playerLevel++;
+                showLevelUp();
+            }
+            savePlayerProgress();
+        }
+
+        function showLevelUp() {
+            showNotification(`🎉 ارتقيت للمستوى ${playerLevel}!`, 'success');
+            vibrate([200, 100, 200, 100, 400]);
+        }
+
+        function savePlayerProgress() {
+            localStorage.setItem('lstrade_progress', JSON.stringify({ level: playerLevel, xp: playerXP }));
+        }
+
+        function loadPlayerProgress() {
+            const saved = localStorage.getItem('lstrade_progress');
+            if (saved) {
+                const data = JSON.parse(saved);
+                playerLevel = data.level || 1;
+                playerXP = data.xp || 0;
+            }
+        }
+        loadPlayerProgress();
+
+        // ═══ 3. تاريخ الصفقات ═══
+        let tradeHistory = [];
+
+        function addToHistory(trade) {
+            tradeHistory.unshift(trade);
+            if (tradeHistory.length > 100) tradeHistory.pop();
+            localStorage.setItem('lstrade_history', JSON.stringify(tradeHistory));
+        }
+
+        function loadHistory() {
+            const saved = localStorage.getItem('lstrade_history');
+            if (saved) tradeHistory = JSON.parse(saved);
+        }
+        loadHistory();
+
+        // ═══ 4. مؤشر RSI ═══
+        function calculateRSI(prices, period = 14) {
+            if (prices.length < period + 1) return 50;
+            let gains = 0, losses = 0;
+            for (let i = prices.length - period; i < prices.length; i++) {
+                const diff = prices[i] - prices[i - 1];
+                if (diff > 0) gains += diff;
+                else losses -= diff;
+            }
+            const avgGain = gains / period;
+            const avgLoss = losses / period;
+            if (avgLoss === 0) return 100;
+            const rs = avgGain / avgLoss;
+            return 100 - (100 / (1 + rs));
+        }
+
+        // ═══ 5. مؤشر MACD ═══
+        function calculateEMA(prices, period) {
+            const k = 2 / (period + 1);
+            let ema = prices[0];
+            for (let i = 1; i < prices.length; i++) {
+                ema = prices[i] * k + ema * (1 - k);
+            }
+            return ema;
+        }
+
+        function calculateMACD(prices) {
+            const ema12 = calculateEMA(prices, 12);
+            const ema26 = calculateEMA(prices, 26);
+            return ema12 - ema26;
+        }
+
+        // ═══ 6. مؤشر Bollinger Bands ═══
+        function calculateBollingerBands(prices, period = 20) {
+            if (prices.length < period) return null;
+            const slice = prices.slice(-period);
+            const sma = slice.reduce((a, b) => a + b) / period;
+            const variance = slice.reduce((sum, p) => sum + Math.pow(p - sma, 2), 0) / period;
+            const stdDev = Math.sqrt(variance);
+            return {
+                upper: sma + (stdDev * 2),
+                middle: sma,
+                lower: sma - (stdDev * 2)
+            };
+        }
+
+        // ═══ 7. إشارات التداول الآلية ═══
+        function getTradeSignal() {
+            const rsi = calculateRSI(priceHistory);
+            const macd = calculateMACD(priceHistory);
+            const bb = calculateBollingerBands(priceHistory);
+            
+            let signal = 'NEUTRAL';
+            let strength = 0;
+            
+            if (rsi < 30) { signal = 'BUY'; strength += 30; }
+            else if (rsi > 70) { signal = 'SELL'; strength += 30; }
+            
+            if (macd > 0) strength += 20;
+            else strength -= 20;
+            
+            if (bb && currentPrice < bb.lower) { signal = 'BUY'; strength += 25; }
+            else if (bb && currentPrice > bb.upper) { signal = 'SELL'; strength += 25; }
+            
+            return { signal, strength: Math.min(100, Math.abs(strength)) };
+        }
+
+        // ═══ 8. نظام التنبيهات السعرية ═══
+        let priceAlerts = [];
+
+        function setPriceAlert(price, direction) {
+            priceAlerts.push({ price, direction, triggered: false });
+            showNotification(`⏰ تم ضبط تنبيه عند $${price}`, 'info');
+        }
+
+        function checkPriceAlerts() {
+            priceAlerts.forEach((alert, i) => {
+                if (alert.triggered) return;
+                if (alert.direction === 'above' && currentPrice >= alert.price) {
+                    showNotification(`🔔 السعر تجاوز $${alert.price}!`, 'success');
+                    alert.triggered = true;
+                    vibrate([300, 100, 300]);
+                } else if (alert.direction === 'below' && currentPrice <= alert.price) {
+                    showNotification(`🔔 السعر انخفض تحت $${alert.price}!`, 'error');
+                    alert.triggered = true;
+                    vibrate([300, 100, 300]);
+                }
+            });
+        }
+
+        // ═══ 9. الوضع الليلي/النهاري التلقائي ═══
+        function updateThemeByTime() {
+            const hour = new Date().getHours();
+            const isNight = hour >= 20 || hour <= 6;
+            document.documentElement.style.setProperty('--darker', isNight ? '#02020a' : '#0a0a15');
+        }
+        setInterval(updateThemeByTime, 60000);
+        updateThemeByTime();
+
+        // ═══ 10. عداد الوقت للصفقة القادمة ═══
+        let cooldownTime = 0;
+
+        function startCooldown(seconds) {
+            cooldownTime = seconds;
+            const interval = setInterval(() => {
+                cooldownTime--;
+                if (cooldownTime <= 0) clearInterval(interval);
+            }, 1000);
+        }
+
+        // ═══ 11. نظام المضاعفة (Martingale) ═══
+        let martingaleEnabled = false;
+        let martingaleMultiplier = 2;
+        let lastBetAmount = 100;
+
+        function calculateMartingaleBet(won) {
+            if (!martingaleEnabled) return lastBetAmount;
+            if (won) {
+                lastBetAmount = 100;
+            } else {
+                lastBetAmount = Math.min(lastBetAmount * martingaleMultiplier, balance * 0.5);
+            }
+            return lastBetAmount;
+        }
+
+        // ═══ 12. إحصائيات تفصيلية ═══
+        let detailedStats = {
+            totalVolume: 0,
+            biggestWin: 0,
+            biggestLoss: 0,
+            winStreak: 0,
+            maxWinStreak: 0,
+            lossStreak: 0,
+            maxLossStreak: 0,
+            avgWin: 0,
+            avgLoss: 0,
+            profitFactor: 0,
+            totalWinAmount: 0,
+            totalLossAmount: 0
+        };
+
+        function updateDetailedStats(won, amount) {
+            detailedStats.totalVolume += amount;
+            if (won) {
+                const profit = amount * 0.85;
+                detailedStats.totalWinAmount += profit;
+                if (profit > detailedStats.biggestWin) detailedStats.biggestWin = profit;
+                detailedStats.winStreak++;
+                detailedStats.lossStreak = 0;
+                if (detailedStats.winStreak > detailedStats.maxWinStreak) {
+                    detailedStats.maxWinStreak = detailedStats.winStreak;
+                }
+            } else {
+                detailedStats.totalLossAmount += amount;
+                if (amount > detailedStats.biggestLoss) detailedStats.biggestLoss = amount;
+                detailedStats.lossStreak++;
+                detailedStats.winStreak = 0;
+                if (detailedStats.lossStreak > detailedStats.maxLossStreak) {
+                    detailedStats.maxLossStreak = detailedStats.lossStreak;
+                }
+            }
+            if (detailedStats.totalLossAmount > 0) {
+                detailedStats.profitFactor = detailedStats.totalWinAmount / detailedStats.totalLossAmount;
+            }
+            localStorage.setItem('lstrade_detailed_stats', JSON.stringify(detailedStats));
+        }
+
+        // ═══ 13. مؤقت الجلسة ═══
+        let sessionStartTime = Date.now();
+
+        function getSessionDuration() {
+            const duration = Date.now() - sessionStartTime;
+            const minutes = Math.floor(duration / 60000);
+            const hours = Math.floor(minutes / 60);
+            return hours > 0 ? `${hours}س ${minutes % 60}د` : `${minutes}د`;
+        }
+
+        // ═══ 14. نظام الأهداف اليومية ═══
+        let dailyGoals = {
+            trades: 10,
+            profit: 500,
+            currentTrades: 0,
+            currentProfit: 0
+        };
+
+        function checkDailyGoals() {
+            if (dailyGoals.currentTrades >= dailyGoals.trades) {
+                showNotification('🎯 أكملت هدف الصفقات اليومي!', 'success');
+            }
+            if (dailyGoals.currentProfit >= dailyGoals.profit) {
+                showNotification('💰 أكملت هدف الربح اليومي!', 'success');
+            }
+        }
+
+        // ═══ 15. نظام الحماية من الخسارة ═══
+        let stopLoss = {
+            enabled: false,
+            percentage: 20,
+            startBalance: 0
+        };
+
+        function checkStopLoss() {
+            if (!stopLoss.enabled || stopLoss.startBalance === 0) return false;
+            const lossPercentage = ((stopLoss.startBalance - balance) / stopLoss.startBalance) * 100;
+            if (lossPercentage >= stopLoss.percentage) {
+                showNotification('⚠️ وصلت لحد الخسارة! التداول متوقف', 'error');
+                return true;
+            }
+            return false;
+        }
+
+        // ═══ 16. نظام جني الأرباح ═══
+        let takeProfit = {
+            enabled: false,
+            percentage: 50,
+            startBalance: 0
+        };
+
+        function checkTakeProfit() {
+            if (!takeProfit.enabled || takeProfit.startBalance === 0) return false;
+            const profitPercentage = ((balance - takeProfit.startBalance) / takeProfit.startBalance) * 100;
+            if (profitPercentage >= takeProfit.percentage) {
+                showNotification('🎉 وصلت لهدف الربح! تهانينا', 'success');
+                return true;
+            }
+            return false;
+        }
+
+        // ═══ 17. مؤشر الاتجاه العام ═══
+        function getTrendDirection() {
+            if (priceHistory.length < 20) return 'NEUTRAL';
+            const recent = priceHistory.slice(-20);
+            const first = recent.slice(0, 10).reduce((a, b) => a + b) / 10;
+            const last = recent.slice(-10).reduce((a, b) => a + b) / 10;
+            if (last > first * 1.002) return 'BULLISH';
+            if (last < first * 0.998) return 'BEARISH';
+            return 'NEUTRAL';
+        }
+
+        // ═══ 18. نظام النسخ (Copy Trading) - محاكاة ═══
+        const topTraders = [
+            { name: 'CryptoKing', winRate: 0.72, style: 'aggressive' },
+            { name: 'SafeTrader', winRate: 0.65, style: 'conservative' },
+            { name: 'TrendMaster', winRate: 0.68, style: 'trend' }
+        ];
+
+        function getTopTraderSignal() {
+            const trader = topTraders[Math.floor(Math.random() * topTraders.length)];
+            const trend = getTrendDirection();
+            if (trader.style === 'trend') {
+                return trend === 'BULLISH' ? 'BUY' : trend === 'BEARISH' ? 'SELL' : null;
+            }
+            return Math.random() < trader.winRate ? 'BUY' : 'SELL';
+        }
+
+        // ═══ 19. نظام المكافآت ═══
+        let bonusPoints = 0;
+
+        function addBonusPoints(points) {
+            bonusPoints += points;
+            localStorage.setItem('lstrade_bonus', bonusPoints);
+        }
+
+        function loadBonusPoints() {
+            bonusPoints = parseInt(localStorage.getItem('lstrade_bonus')) || 0;
+        }
+        loadBonusPoints();
+
+        // ═══ 20. نظام التحديات اليومية ═══
+        const dailyChallenges = [
+            { id: 'win5', name: 'اربح 5 صفقات', target: 5, current: 0, reward: 100 },
+            { id: 'trade10', name: 'نفذ 10 صفقات', target: 10, current: 0, reward: 50 },
+            { id: 'profit500', name: 'اربح 500$', target: 500, current: 0, reward: 200 }
+        ];
+
+        // ═══ 21. تقويم التداول ═══
+        let tradingCalendar = {};
+
+        function logDailyTrading() {
+            const today = new Date().toISOString().split('T')[0];
+            if (!tradingCalendar[today]) {
+                tradingCalendar[today] = { trades: 0, profit: 0, wins: 0 };
+            }
+            localStorage.setItem('lstrade_calendar', JSON.stringify(tradingCalendar));
+        }
+
+        // ═══ 22. نظام الإحالة (Referral) - محاكاة ═══
+        let referralCode = 'LS' + Math.random().toString(36).substr(2, 6).toUpperCase();
+
+        // ═══ 23. مؤشر الخوف والطمع ═══
+        function getFearGreedIndex() {
+            const rsi = calculateRSI(priceHistory);
+            const trend = getTrendDirection();
+            let index = 50;
+            
+            if (rsi > 70) index += 25;
+            else if (rsi < 30) index -= 25;
+            
+            if (trend === 'BULLISH') index += 15;
+            else if (trend === 'BEARISH') index -= 15;
+            
+            return Math.max(0, Math.min(100, index));
+        }
+
+        // ═══ 24. نظام الإشعارات الصوتية ═══
+        function playSound(type) {
+            if (!settings.soundEnabled) return;
+            // يمكن إضافة أصوات حقيقية هنا
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            oscillator.connect(gain);
+            gain.connect(audioContext.destination);
+            
+            if (type === 'win') {
+                oscillator.frequency.value = 800;
+                gain.gain.value = 0.1;
+            } else if (type === 'lose') {
+                oscillator.frequency.value = 300;
+                gain.gain.value = 0.1;
+            } else {
+                oscillator.frequency.value = 500;
+                gain.gain.value = 0.05;
+            }
+            
+            oscillator.start();
+            setTimeout(() => oscillator.stop(), 150);
+        }
+
+        // ═══ 25. نظام الدردشة الوهمي ═══
+        const fakeMessages = [
+            '🎉 أحمد ربح $1,250 الآن!',
+            '💰 سارة سحبت $5,000',
+            '🔥 خالد حقق 10 انتصارات متتالية',
+            '⭐ مستخدم جديد انضم للمنصة',
+            '📈 BTC يرتفع بقوة!',
+            '🚀 ETH اخترق المقاومة'
+        ];
+
+        function showFakeActivity() {
+            const msg = fakeMessages[Math.floor(Math.random() * fakeMessages.length)];
+            const div = document.createElement('div');
+            div.style.cssText = `
+                position: fixed;
+                bottom: 100px;
+                right: 10px;
+                background: rgba(0,0,0,0.8);
+                padding: 10px 15px;
+                border-radius: 10px;
+                font-size: 12px;
+                z-index: 1000;
+                animation: fadeInOut 4s ease;
+                border: 1px solid var(--border);
+            `;
+            div.textContent = msg;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 4000);
+        }
+        setInterval(showFakeActivity, 15000);
+
+        // ═══ 26. نظام VIP ═══
+        let vipLevel = 0;
+        const vipBenefits = {
+            0: { name: 'عادي', payout: 85 },
+            1: { name: 'فضي', payout: 87 },
+            2: { name: 'ذهبي', payout: 89 },
+            3: { name: 'بلاتيني', payout: 91 },
+            4: { name: 'ماسي', payout: 93 }
+        };
+
+        function getPayoutRate() {
+            return vipBenefits[vipLevel].payout / 100;
+        }
+
+        // ═══ 27. مؤشر القوة النسبية المتقدم ═══
+        function getAdvancedRSI() {
+            const rsi = calculateRSI(priceHistory);
+            let signal = 'NEUTRAL';
+            let description = '';
+            
+            if (rsi < 20) { signal = 'STRONG_BUY'; description = 'إفراط في البيع'; }
+            else if (rsi < 30) { signal = 'BUY'; description = 'منطقة شراء'; }
+            else if (rsi > 80) { signal = 'STRONG_SELL'; description = 'إفراط في الشراء'; }
+            else if (rsi > 70) { signal = 'SELL'; description = 'منطقة بيع'; }
+            else { description = 'منطقة محايدة'; }
+            
+            return { value: rsi.toFixed(1), signal, description };
+        }
+
+        // ═══ 28. مؤشر الزخم ═══
+        function getMomentum() {
+            if (priceHistory.length < 10) return 0;
+            const current = priceHistory[priceHistory.length - 1];
+            const previous = priceHistory[priceHistory.length - 10];
+            return ((current - previous) / previous * 100).toFixed(2);
+        }
+
+        // ═══ 29. نظام الأوامر المعلقة ═══
+        let pendingOrders = [];
+
+        function placePendingOrder(price, direction, amount) {
+            pendingOrders.push({ price, direction, amount, created: Date.now() });
+            showNotification(`📋 أمر معلق: ${direction} عند $${price}`, 'info');
+        }
+
+        function checkPendingOrders() {
+            pendingOrders = pendingOrders.filter(order => {
+                if ((order.direction === 'buy' && currentPrice <= order.price) ||
+                    (order.direction === 'sell' && currentPrice >= order.price)) {
+                    showNotification(`✅ تنفيذ أمر معلق: ${order.direction}`, 'success');
+                    // يمكن تنفيذ الصفقة هنا
+                    return false;
+                }
+                return true;
+            });
+        }
+
+        // ═══ 30. نظام التحليل الفني المتكامل ═══
+        function getTechnicalAnalysis() {
+            const rsi = calculateRSI(priceHistory);
+            const macd = calculateMACD(priceHistory);
+            const bb = calculateBollingerBands(priceHistory);
+            const trend = getTrendDirection();
+            const momentum = getMomentum();
+            
+            let buySignals = 0;
+            let sellSignals = 0;
+            
+            if (rsi < 30) buySignals++;
+            if (rsi > 70) sellSignals++;
+            if (macd > 0) buySignals++;
+            if (macd < 0) sellSignals++;
+            if (trend === 'BULLISH') buySignals++;
+            if (trend === 'BEARISH') sellSignals++;
+            if (bb && currentPrice < bb.lower) buySignals++;
+            if (bb && currentPrice > bb.upper) sellSignals++;
+            if (parseFloat(momentum) > 1) buySignals++;
+            if (parseFloat(momentum) < -1) sellSignals++;
+            
+            return {
+                buySignals,
+                sellSignals,
+                recommendation: buySignals > sellSignals ? 'BUY' : sellSignals > buySignals ? 'SELL' : 'HOLD',
+                confidence: Math.abs(buySignals - sellSignals) * 20
+            };
+        }
+
+        // ═══ 31. نظام حفظ الجلسة ═══
+        function saveSession() {
+            const session = {
+                balance: accountMode === 'real' ? realBalance : demoBalance,
+                stats: sessionStats,
+                detailedStats,
+                timestamp: Date.now()
+            };
+            localStorage.setItem('lstrade_session', JSON.stringify(session));
+        }
+        setInterval(saveSession, 30000);
+
+        // ═══ 32. نظام استعادة الجلسة ═══
+        function restoreSession() {
+            const saved = localStorage.getItem('lstrade_session');
+            if (saved) {
+                const session = JSON.parse(saved);
+                if (Date.now() - session.timestamp < 3600000) { // ساعة
+                    Object.assign(sessionStats, session.stats);
+                    Object.assign(detailedStats, session.detailedStats);
+                }
+            }
+        }
+        restoreSession();
+
+        // ═══ 33. نظام المفضلة ═══
+        let favoriteAssets = [];
+
+        function toggleFavorite(assetId) {
+            const index = favoriteAssets.indexOf(assetId);
+            if (index > -1) {
+                favoriteAssets.splice(index, 1);
+            } else {
+                favoriteAssets.push(assetId);
+            }
+            localStorage.setItem('lstrade_favorites', JSON.stringify(favoriteAssets));
+        }
+
+        function loadFavorites() {
+            const saved = localStorage.getItem('lstrade_favorites');
+            if (saved) favoriteAssets = JSON.parse(saved);
+        }
+        loadFavorites();
+
+        // ═══ 34. نظام مقارنة العملات ═══
+        function compareAssets(id1, id2) {
+            const asset1 = ASSETS.find(a => a.id === id1);
+            const asset2 = ASSETS.find(a => a.id === id2);
+            return {
+                change: asset1.change - asset2.change,
+                winner: asset1.change > asset2.change ? id1 : id2
+            };
+        }
+
+        // ═══ 35. نظام التنويع ═══
+        function getDiversificationScore() {
+            const assetCount = tradedAssets.size;
+            return Math.min(100, (assetCount / ASSETS.length) * 100);
+        }
+
+        // ═══ 36. مؤشر التذبذب ═══
+        function getVolatility() {
+            if (priceHistory.length < 20) return 'LOW';
+            const slice = priceHistory.slice(-20);
+            const avg = slice.reduce((a, b) => a + b) / slice.length;
+            const variance = slice.reduce((sum, p) => sum + Math.pow(p - avg, 2), 0) / slice.length;
+            const stdDev = Math.sqrt(variance);
+            const volatilityPct = (stdDev / avg) * 100;
+            
+            if (volatilityPct > 2) return 'HIGH';
+            if (volatilityPct > 1) return 'MEDIUM';
+            return 'LOW';
+        }
+
+        // ═══ 37. نظام الحد الأقصى للصفقات ═══
+        let maxTradesPerHour = 20;
+        let tradesThisHour = 0;
+        let lastHourReset = Date.now();
+
+        function canTrade() {
+            if (Date.now() - lastHourReset > 3600000) {
+                tradesThisHour = 0;
+                lastHourReset = Date.now();
+            }
+            return tradesThisHour < maxTradesPerHour;
+        }
+
+        // ═══ 38. نظام التداول الآلي (Bot) ═══
+        let autoTradeEnabled = false;
+        let autoTradeSettings = {
+            minConfidence: 60,
+            maxAmount: 100,
+            direction: 'both' // 'buy', 'sell', 'both'
+        };
+
+        function autoTradeLogic() {
+            if (!autoTradeEnabled || isTrading || accountMode !== 'demo') return;
+            
+            const analysis = getTechnicalAnalysis();
+            if (analysis.confidence >= autoTradeSettings.minConfidence) {
+                if (autoTradeSettings.direction === 'both' || 
+                    autoTradeSettings.direction === analysis.recommendation.toLowerCase()) {
+                    document.getElementById('tradeAmount').value = autoTradeSettings.maxAmount;
+                    // executeTrade(analysis.recommendation.toLowerCase());
+                }
+            }
+        }
+
+        // ═══ 39. نظام الإحصائيات المرئية ═══
+        function getWinRateDisplay() {
+            if (sessionStats.trades === 0) return '0%';
+            return ((sessionStats.wins / sessionStats.trades) * 100).toFixed(1) + '%';
+        }
+
+        // ═══ 40. نظام الوقت الأمثل للتداول ═══
+        function getBestTradingTime() {
+            const hour = new Date().getHours();
+            if (hour >= 9 && hour <= 11) return { quality: 'EXCELLENT', reason: 'فترة افتتاح الأسواق' };
+            if (hour >= 14 && hour <= 16) return { quality: 'GOOD', reason: 'فترة تداخل الأسواق' };
+            if (hour >= 20 && hour <= 23) return { quality: 'MODERATE', reason: 'فترة مسائية نشطة' };
+            return { quality: 'LOW', reason: 'فترة هادئة' };
+        }
+
+        // ═══ 41. نظام التقارير ═══
+        function generateReport() {
+            return {
+                period: getSessionDuration(),
+                trades: sessionStats.trades,
+                winRate: getWinRateDisplay(),
+                profit: sessionStats.profit,
+                bestTrade: detailedStats.biggestWin,
+                worstTrade: detailedStats.biggestLoss,
+                maxStreak: detailedStats.maxWinStreak,
+                volume: detailedStats.totalVolume
+            };
+        }
+
+        // ═══ 42. نظام المقارنة مع الأمس ═══
+        function getYesterdayComparison() {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const key = yesterday.toISOString().split('T')[0];
+            const yesterdayData = tradingCalendar[key];
+            if (!yesterdayData) return null;
+            return {
+                tradesDiff: sessionStats.trades - yesterdayData.trades,
+                profitDiff: sessionStats.profit - yesterdayData.profit
+            };
+        }
+
+        // ═══ 43. نظام التوقعات ═══
+        function getPricePrediction() {
+            const trend = getTrendDirection();
+            const momentum = parseFloat(getMomentum());
+            const rsi = calculateRSI(priceHistory);
+            
+            let prediction = currentPrice;
+            if (trend === 'BULLISH' && momentum > 0) {
+                prediction *= 1 + (momentum / 100);
+            } else if (trend === 'BEARISH' && momentum < 0) {
+                prediction *= 1 + (momentum / 100);
+            }
+            
+            return {
+                price: prediction.toFixed(2),
+                confidence: Math.abs(momentum) > 1 ? 'HIGH' : 'LOW'
+            };
+        }
+
+        // ═══ 44. نظام التصنيف العالمي (محاكاة) ═══
+        let globalRank = Math.floor(Math.random() * 10000) + 1;
+
+        function updateGlobalRank(won) {
+            if (won) globalRank = Math.max(1, globalRank - Math.floor(Math.random() * 50));
+            else globalRank += Math.floor(Math.random() * 30);
+        }
+
+        // ═══ 45. نظام البطولات (محاكاة) ═══
+        const tournaments = [
+            { name: 'بطولة اليوم', prize: '$1,000', participants: 523, endsIn: '5 ساعات' },
+            { name: 'بطولة الأسبوع', prize: '$10,000', participants: 2341, endsIn: '3 أيام' }
+        ];
+
+        // ═══ 46. نظام الشارات ═══
+        const badges = {
+            verified: { icon: '✓', name: 'موثق', color: '#00d4ff' },
+            vip: { icon: '👑', name: 'VIP', color: '#ffd700' },
+            expert: { icon: '🎓', name: 'خبير', color: '#9b59b6' },
+            whale: { icon: '🐋', name: 'حوت', color: '#3498db' }
+        };
+
+        // ═══ 47. نظام الدروس والتعليم ═══
+        const tutorials = [
+            { id: 1, title: 'أساسيات التداول', completed: false },
+            { id: 2, title: 'قراءة الشارت', completed: false },
+            { id: 3, title: 'إدارة المخاطر', completed: false },
+            { id: 4, title: 'المؤشرات الفنية', completed: false },
+            { id: 5, title: 'استراتيجيات متقدمة', completed: false }
+        ];
+
+        // ═══ 48. نظام الأخبار المؤثرة ═══
+        const marketNews = [
+            { impact: 'HIGH', title: 'قرار الفيدرالي بشأن الفائدة', time: 'خلال ساعة' },
+            { impact: 'MEDIUM', title: 'تقرير الوظائف الأمريكية', time: 'غداً' },
+            { impact: 'LOW', title: 'مؤشر ثقة المستهلك', time: 'بعد يومين' }
+        ];
+
+        // ═══ 49. نظام الحسابات المتعددة ═══
+        let accounts = {
+            main: { balance: 0, name: 'الحساب الرئيسي' },
+            savings: { balance: 0, name: 'حساب التوفير' }
+        };
+
+        function transferBetweenAccounts(from, to, amount) {
+            if (accounts[from].balance >= amount) {
+                accounts[from].balance -= amount;
+                accounts[to].balance += amount;
+                return true;
+            }
+            return false;
+        }
+
+        // ═══ 50. نظام التصدير ═══
+        function exportTradeHistory() {
+            const data = JSON.stringify({
+                history: tradeHistory,
+                stats: detailedStats,
+                achievements: achievements
+            }, null, 2);
+            
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'lstrade_export_' + new Date().toISOString().split('T')[0] + '.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showNotification('📁 تم تصدير البيانات بنجاح', 'success');
+        }
+
+        // ═══ تشغيل الفحوصات الدورية ═══
+        setInterval(() => {
+            checkPriceAlerts();
+            checkPendingOrders();
+            checkAchievements();
+            if (autoTradeEnabled) autoTradeLogic();
+        }, 1000);
+
+        // إضافة CSS للأنيميشن
+        const extraStyles = document.createElement('style');
+        extraStyles.textContent = `
+            @keyframes achievementPop {
+                0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+                50% { transform: translate(-50%, -50%) scale(1.1); }
+                100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            }
+            @keyframes fadeInOut {
+                0% { opacity: 0; transform: translateX(100px); }
+                10% { opacity: 1; transform: translateX(0); }
+                90% { opacity: 1; transform: translateX(0); }
+                100% { opacity: 0; transform: translateX(100px); }
+            }
+        `;
+        document.head.appendChild(extraStyles);
+
+        console.log('🚀 LS Trade Pro - 50+ Features Loaded Successfully!');
+
+        // ════════════════════════════════════════════════════════════
+        // ═══════════ 🔥 الميزات الخارقة الجديدة 🔥 ═══════════════
+        // ════════════════════════════════════════════════════════════
+
+        // ═══ 51. نظام الأصوات الاحترافي ═══
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            if (!settings.soundEnabled) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            switch(type) {
+                case 'win':
+                    oscillator.frequency.setValueAtTime(523.25, audioContext.currentTime); // C5
+                    oscillator.frequency.setValueAtTime(659.25, audioContext.currentTime + 0.1); // E5
+                    oscillator.frequency.setValueAtTime(783.99, audioContext.currentTime + 0.2); // G5
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.5);
+                    break;
+                case 'lose':
+                    oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+                    oscillator.frequency.setValueAtTime(150, audioContext.currentTime + 0.2);
+                    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.4);
+                    break;
+                case 'click':
+                    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.05);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.05);
+                    break;
+                case 'trade':
+                    oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
+                    oscillator.frequency.setValueAtTime(550, audioContext.currentTime + 0.1);
+                    gainNode.gain.setValueAtTime(0.15, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.2);
+                    break;
+                case 'bonus':
+                    for (let i = 0; i < 5; i++) {
+                        setTimeout(() => {
+                            const osc = audioContext.createOscillator();
+                            const gain = audioContext.createGain();
+                            osc.connect(gain);
+                            gain.connect(audioContext.destination);
+                            osc.frequency.setValueAtTime(400 + i * 100, audioContext.currentTime);
+                            gain.gain.setValueAtTime(0.1, audioContext.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.15);
+                            osc.start(audioContext.currentTime);
+                            osc.stop(audioContext.currentTime + 0.15);
+                        }, i * 80);
+                    }
+                    break;
+            }
+        }
+
+        // ═══ 52. نظام الاهتزاز ═══
+        function vibrate(pattern) {
+            if (navigator.vibrate) {
+                switch(pattern) {
+                    case 'win': navigator.vibrate([50, 50, 100]); break;
+                    case 'lose': navigator.vibrate([200]); break;
+                    case 'bigwin': navigator.vibrate([100, 50, 100, 50, 200]); break;
+                    case 'click': navigator.vibrate(10); break;
+                }
+            }
+        }
+
+        // ═══ 53. تأثير الكونفيتي 🎊 ═══
+        function createConfetti(intensity = 50) {
+            const colors = ['#4fc3f7', '#00ff88', '#ff3366', '#ffaa00', '#ff00ff', '#00ffff'];
+            const container = document.querySelector('.app-container');
+            
+            for (let i = 0; i < intensity; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti-piece';
+                    confetti.style.cssText = `
+                        position: fixed;
+                        width: ${Math.random() * 10 + 5}px;
+                        height: ${Math.random() * 10 + 5}px;
+                        background: ${colors[Math.floor(Math.random() * colors.length)]};
+                        left: ${Math.random() * 100}%;
+                        top: -20px;
+                        z-index: 9999;
+                        border-radius: ${Math.random() > 0.5 ? '50%' : '0'};
+                        pointer-events: none;
+                        animation: confettiFall ${Math.random() * 2 + 2}s linear forwards;
+                        transform: rotate(${Math.random() * 360}deg);
+                    `;
+                    container.appendChild(confetti);
+                    setTimeout(() => confetti.remove(), 4000);
+                }, i * 30);
+            }
+        }
+
+        // ═══ 54. تأثير الألعاب النارية 🎆 ═══
+        function createFireworks() {
+            const container = document.querySelector('.app-container');
+            const colors = ['#4fc3f7', '#00ff88', '#ff3366', '#ffaa00'];
+            
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    const x = Math.random() * 80 + 10;
+                    const y = Math.random() * 40 + 20;
+                    
+                    for (let j = 0; j < 20; j++) {
+                        const particle = document.createElement('div');
+                        const angle = (j / 20) * Math.PI * 2;
+                        const velocity = Math.random() * 50 + 50;
+                        
+                        particle.style.cssText = `
+                            position: fixed;
+                            width: 4px;
+                            height: 4px;
+                            background: ${colors[Math.floor(Math.random() * colors.length)]};
+                            border-radius: 50%;
+                            left: ${x}%;
+                            top: ${y}%;
+                            z-index: 9999;
+                            pointer-events: none;
+                            box-shadow: 0 0 6px currentColor;
+                            animation: fireworkExplode 1s ease-out forwards;
+                            --dx: ${Math.cos(angle) * velocity}px;
+                            --dy: ${Math.sin(angle) * velocity}px;
+                        `;
+                        container.appendChild(particle);
+                        setTimeout(() => particle.remove(), 1000);
+                    }
+                }, i * 500);
+            }
+        }
+
+        // ═══ 55. نظام المكافأة اليومية 🎁 ═══
+        let dailyBonus = {
+            lastClaim: localStorage.getItem('lsTradeLastBonus') || null,
+            streak: parseInt(localStorage.getItem('lsTradeBonusStreak')) || 0,
+            rewards: [100, 200, 350, 500, 750, 1000, 2000]
+        };
+
+        function checkDailyBonus() {
+            const today = new Date().toDateString();
+            if (dailyBonus.lastClaim !== today) {
+                showDailyBonusPopup();
+            }
+        }
+
+        function showDailyBonusPopup() {
+            const popup = document.createElement('div');
+            const day = Math.min(dailyBonus.streak, 6);
+            const reward = dailyBonus.rewards[day];
+            
+            popup.innerHTML = `
+                <div style="
+                    position: fixed;
+                    inset: 0;
+                    background: rgba(0,0,0,0.9);
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    z-index: 10000;
+                    animation: fadeIn 0.3s ease;
+                ">
+                    <div style="
+                        background: linear-gradient(135deg, #1a1a2e 0%, #0a0a12 100%);
+                        border: 2px solid #4fc3f7;
+                        border-radius: 20px;
+                        padding: 30px;
+                        text-align: center;
+                        max-width: 300px;
+                        animation: bounceIn 0.5s ease;
+                    ">
+                        <div style="font-size: 60px; margin-bottom: 15px;">🎁</div>
+                        <h2 style="color: #4fc3f7; margin-bottom: 10px;">مكافأة يومية!</h2>
+                        <p style="color: #888; margin-bottom: 15px;">اليوم ${day + 1} - استمر للحصول على مكافآت أكبر!</p>
+                        
+                        <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 20px;">
+                            ${dailyBonus.rewards.map((r, i) => `
+                                <div style="
+                                    width: 35px;
+                                    height: 35px;
+                                    border-radius: 8px;
+                                    background: ${i <= day ? 'linear-gradient(135deg, #4fc3f7, #0288d1)' : '#333'};
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+                                    font-size: 12px;
+                                    ${i === day ? 'transform: scale(1.2); box-shadow: 0 0 15px #4fc3f7;' : ''}
+                                ">${i < day ? '✓' : i === day ? '🎁' : i + 1}</div>
+                            `).join('')}
+                        </div>
+                        
+                        <div style="
+                            font-size: 36px;
+                            font-weight: bold;
+                            color: #00ff88;
+                            margin-bottom: 20px;
+                            text-shadow: 0 0 20px rgba(0,255,136,0.5);
+                        ">+$${reward.toLocaleString()}</div>
+                        
+                        <button onclick="claimDailyBonus(${reward}, this.parentElement.parentElement)" style="
+                            background: linear-gradient(135deg, #4fc3f7, #0288d1);
+                            border: none;
+                            color: white;
+                            padding: 15px 40px;
+                            border-radius: 30px;
+                            font-size: 16px;
+                            font-weight: bold;
+                            cursor: pointer;
+                            width: 100%;
+                        ">استلام المكافأة</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(popup);
+            playSound('bonus');
+        }
+
+        function claimDailyBonus(reward, popup) {
+            const today = new Date().toDateString();
+            const yesterday = new Date(Date.now() - 86400000).toDateString();
+            
+            if (dailyBonus.lastClaim === yesterday) {
+                dailyBonus.streak = Math.min(dailyBonus.streak + 1, 6);
+            } else if (dailyBonus.lastClaim !== today) {
+                dailyBonus.streak = 0;
+            }
+            
+            dailyBonus.lastClaim = today;
+            localStorage.setItem('lsTradeLastBonus', today);
+            localStorage.setItem('lsTradeBonusStreak', dailyBonus.streak);
+            
+            if (accountType === 'demo') {
+                demoBalance += reward;
+                updateBalanceDisplay();
+            }
+            
+            createConfetti(100);
+            createFireworks();
+            vibrate('bigwin');
+            showNotification(`🎁 حصلت على $${reward.toLocaleString()} مكافأة يومية!`, 'success');
+            
+            popup.style.animation = 'fadeOut 0.3s ease forwards';
+            setTimeout(() => popup.parentElement.remove(), 300);
+        }
+
+        // ═══ 56. نظام VIP 💎 ═══
+        let vipSystem = {
+            level: 0,
+            points: 0,
+            levels: [
+                { name: 'عادي', points: 0, color: '#888', benefits: [] },
+                { name: 'برونزي', points: 1000, color: '#cd7f32', benefits: ['رسوم أقل 5%', 'إشعارات مخصصة'] },
+                { name: 'فضي', points: 5000, color: '#c0c0c0', benefits: ['رسوم أقل 10%', 'دعم أولوية'] },
+                { name: 'ذهبي', points: 20000, color: '#ffd700', benefits: ['رسوم أقل 20%', 'مدير حساب'] },
+                { name: 'بلاتيني', points: 50000, color: '#e5e4e2', benefits: ['رسوم أقل 30%', 'سحب فوري'] },
+                { name: 'ماسي', points: 100000, color: '#b9f2ff', benefits: ['بدون رسوم', 'كل الميزات'] }
+            ]
+        };
+
+        function addVIPPoints(amount) {
+            vipSystem.points += Math.abs(amount);
+            const newLevel = vipSystem.levels.findIndex((l, i, arr) => 
+                vipSystem.points >= l.points && (!arr[i+1] || vipSystem.points < arr[i+1].points)
+            );
+            
+            if (newLevel > vipSystem.level) {
+                vipSystem.level = newLevel;
+                showVIPLevelUp(vipSystem.levels[newLevel]);
+            }
+        }
+
+        function showVIPLevelUp(level) {
+            playSound('bonus');
+            vibrate('bigwin');
+            createFireworks();
+            showNotification(`🎉 ترقيت إلى ${level.name}!`, 'success');
+        }
+
+        // ═══ 57. نظام التحديات اليومية 🎯 ═══
+        // dailyChallenges already defined above, using the same variable
+        dailyChallenges = [
+            { id: 1, title: 'أول صفقة', desc: 'قم بأول صفقة اليوم', reward: 50, progress: 0, target: 1, completed: false },
+            { id: 2, title: 'سلسلة انتصارات', desc: 'اربح 3 صفقات متتالية', reward: 200, progress: 0, target: 3, completed: false },
+            { id: 3, title: 'متداول نشط', desc: 'قم بـ 10 صفقات', reward: 150, progress: 0, target: 10, completed: false },
+            { id: 4, title: 'ربح كبير', desc: 'اربح $500 في صفقة واحدة', reward: 300, progress: 0, target: 500, completed: false },
+            { id: 5, title: 'متداول صبور', desc: 'انتظر 60 ثانية قبل الصفقة', reward: 100, progress: 0, target: 60, completed: false }
+        ];
+
+        function showChallengesPanel() {
+            const panel = document.createElement('div');
+            panel.id = 'challenges-panel';
+            panel.innerHTML = `
+                <div style="
+                    position: fixed;
+                    inset: 0;
+                    background: rgba(0,0,0,0.9);
+                    z-index: 10000;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    animation: fadeIn 0.3s ease;
+                " onclick="if(event.target === this) this.remove()">
+                    <div style="
+                        background: linear-gradient(135deg, #1a1a2e, #0a0a12);
+                        border: 1px solid #4fc3f7;
+                        border-radius: 20px;
+                        padding: 25px;
+                        width: 90%;
+                        max-width: 350px;
+                        max-height: 80vh;
+                        overflow-y: auto;
+                    ">
+                        <h2 style="text-align: center; color: #4fc3f7; margin-bottom: 20px;">
+                            🎯 التحديات اليومية
+                        </h2>
+                        
+                        ${dailyChallenges.map(c => `
+                            <div style="
+                                background: rgba(255,255,255,0.05);
+                                border-radius: 12px;
+                                padding: 15px;
+                                margin-bottom: 12px;
+                                border-left: 3px solid ${c.completed ? '#00ff88' : '#4fc3f7'};
+                            ">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-weight: bold;">${c.completed ? '✅' : '⏳'} ${c.title}</span>
+                                    <span style="color: #00ff88;">+$${c.reward}</span>
+                                </div>
+                                <p style="color: #888; font-size: 12px; margin: 5px 0;">${c.desc}</p>
+                                <div style="
+                                    background: rgba(255,255,255,0.1);
+                                    border-radius: 10px;
+                                    height: 6px;
+                                    overflow: hidden;
+                                    margin-top: 8px;
+                                ">
+                                    <div style="
+                                        background: linear-gradient(90deg, #4fc3f7, #00ff88);
+                                        height: 100%;
+                                        width: ${Math.min((c.progress / c.target) * 100, 100)}%;
+                                        transition: width 0.3s;
+                                    "></div>
+                                </div>
+                                <span style="font-size: 10px; color: #666;">${c.progress}/${c.target}</span>
+                            </div>
+                        `).join('')}
+                        
+                        <button onclick="this.parentElement.parentElement.remove()" style="
+                            width: 100%;
+                            padding: 12px;
+                            background: linear-gradient(135deg, #4fc3f7, #0288d1);
+                            border: none;
+                            border-radius: 10px;
+                            color: white;
+                            font-weight: bold;
+                            cursor: pointer;
+                            margin-top: 10px;
+                        ">إغلاق</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(panel);
+        }
+
+        // ═══ 58. نظام العملات المتعددة 💰 ═══
+        const cryptoAssets = {
+            'BTC/USD': { name: 'Bitcoin', icon: '₿', price: 43521.50, color: '#f7931a', volatility: 0.002 },
+            'ETH/USD': { name: 'Ethereum', icon: 'Ξ', price: 2285.30, color: '#627eea', volatility: 0.0025 },
+            'DOGE/USD': { name: 'Dogecoin', icon: 'Ð', price: 0.0832, color: '#c2a633', volatility: 0.004 },
+            'XRP/USD': { name: 'Ripple', icon: '✕', price: 0.6234, color: '#00aae4', volatility: 0.003 },
+            'SOL/USD': { name: 'Solana', icon: '◎', price: 98.45, color: '#00ffa3', volatility: 0.0035 },
+            'ADA/USD': { name: 'Cardano', icon: '₳', price: 0.5821, color: '#0033ad', volatility: 0.003 },
+            'BNB/USD': { name: 'BNB', icon: '◆', price: 312.80, color: '#f3ba2f', volatility: 0.002 },
+            'GOLD': { name: 'Gold', icon: '🥇', price: 2045.30, color: '#ffd700', volatility: 0.001 }
+        };
+
+        let selectedCrypto = 'BTC/USD';
+
+        function showAssetSelector() {
+            const panel = document.createElement('div');
+            panel.innerHTML = `
+                <div style="
+                    position: fixed;
+                    inset: 0;
+                    background: rgba(0,0,0,0.9);
+                    z-index: 10000;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                " onclick="if(event.target === this) this.remove()">
+                    <div style="
+                        background: linear-gradient(135deg, #1a1a2e, #0a0a12);
+                        border: 1px solid #4fc3f7;
+                        border-radius: 20px;
+                        padding: 25px;
+                        width: 90%;
+                        max-width: 350px;
+                    ">
+                        <h2 style="text-align: center; color: #4fc3f7; margin-bottom: 20px;">📊 اختر الأصل</h2>
+                        
+                        <div style="display: grid; gap: 10px;">
+                            ${Object.entries(cryptoAssets).map(([key, asset]) => `
+                                <div onclick="selectAsset('${key}', this.parentElement.parentElement.parentElement)" style="
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 12px;
+                                    padding: 12px;
+                                    background: ${selectedCrypto === key ? 'rgba(79,195,247,0.2)' : 'rgba(255,255,255,0.05)'};
+                                    border: 1px solid ${selectedCrypto === key ? '#4fc3f7' : 'transparent'};
+                                    border-radius: 12px;
+                                    cursor: pointer;
+                                    transition: all 0.2s;
+                                ">
+                                    <div style="
+                                        width: 40px;
+                                        height: 40px;
+                                        background: ${asset.color};
+                                        border-radius: 50%;
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        font-size: 20px;
+                                    ">${asset.icon}</div>
+                                    <div style="flex: 1;">
+                                        <div style="font-weight: bold;">${key}</div>
+                                        <div style="font-size: 12px; color: #888;">${asset.name}</div>
+                                    </div>
+                                    <div style="text-align: right;">
+                                        <div style="color: #00ff88;">$${asset.price.toLocaleString()}</div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(panel);
+        }
+
+        function selectAsset(assetKey, popup) {
+            selectedCrypto = assetKey;
+            currentPrice = cryptoAssets[assetKey].price;
+            priceHistory = [currentPrice];
+            playSound('click');
+            popup.remove();
+            showNotification(`📊 تم اختيار ${cryptoAssets[assetKey].name}`, 'info');
+        }
+
+        // ═══ 59. نظام الليدربورد 🏆 ═══
+        const leaderboard = [
+            { rank: 1, name: 'CryptoKing', profit: 125430, avatar: '👑', country: '🇸🇦' },
+            { rank: 2, name: 'TraderPro', profit: 98200, avatar: '💎', country: '🇦🇪' },
+            { rank: 3, name: 'WolfStreet', profit: 87650, avatar: '🐺', country: '🇰🇼' },
+            { rank: 4, name: 'BitMaster', profit: 76430, avatar: '₿', country: '🇶🇦' },
+            { rank: 5, name: 'GoldTrader', profit: 65200, avatar: '🥇', country: '🇧🇭' },
+            { rank: 6, name: 'DiamondH', profit: 54800, avatar: '💠', country: '🇴🇲' },
+            { rank: 7, name: 'RichBull', profit: 43200, avatar: '🐂', country: '🇯🇴' },
+            { rank: 8, name: 'أنت', profit: 0, avatar: '⭐', country: '🇸🇦', isUser: true },
+        ];
+
+        function showLeaderboard() {
+            // تحديث ربح المستخدم
+            leaderboard.find(l => l.isUser).profit = totalProfit;
+            // ترتيب
+            leaderboard.sort((a, b) => b.profit - a.profit);
+            leaderboard.forEach((l, i) => l.rank = i + 1);
+            
+            const panel = document.createElement('div');
+            panel.innerHTML = `
+                <div style="
+                    position: fixed;
+                    inset: 0;
+                    background: rgba(0,0,0,0.9);
+                    z-index: 10000;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                " onclick="if(event.target === this) this.remove()">
+                    <div style="
+                        background: linear-gradient(135deg, #1a1a2e, #0a0a12);
+                        border: 1px solid #4fc3f7;
+                        border-radius: 20px;
+                        padding: 25px;
+                        width: 90%;
+                        max-width: 350px;
+                        max-height: 80vh;
+                        overflow-y: auto;
+                    ">
+                        <h2 style="text-align: center; color: #4fc3f7; margin-bottom: 20px;">🏆 المتصدرين</h2>
+                        
+                        ${leaderboard.slice(0, 10).map((l, i) => `
+                            <div style="
+                                display: flex;
+                                align-items: center;
+                                gap: 12px;
+                                padding: 12px;
+                                background: ${l.isUser ? 'rgba(79,195,247,0.2)' : 'rgba(255,255,255,0.05)'};
+                                border-radius: 12px;
+                                margin-bottom: 8px;
+                                ${l.isUser ? 'border: 1px solid #4fc3f7;' : ''}
+                            ">
+                                <div style="
+                                    width: 30px;
+                                    font-weight: bold;
+                                    color: ${l.rank === 1 ? '#ffd700' : l.rank === 2 ? '#c0c0c0' : l.rank === 3 ? '#cd7f32' : '#888'};
+                                ">#${l.rank}</div>
+                                <div style="font-size: 24px;">${l.avatar}</div>
+                                <div style="flex: 1;">
+                                    <div style="font-weight: bold;">${l.country} ${l.name}</div>
+                                </div>
+                                <div style="color: #00ff88; font-weight: bold;">
+                                    $${l.profit.toLocaleString()}
+                                </div>
+                            </div>
+                        `).join('')}
+                        
+                        <button onclick="this.parentElement.parentElement.remove()" style="
+                            width: 100%;
+                            padding: 12px;
+                            background: linear-gradient(135deg, #4fc3f7, #0288d1);
+                            border: none;
+                            border-radius: 10px;
+                            color: white;
+                            font-weight: bold;
+                            cursor: pointer;
+                            margin-top: 15px;
+                        ">إغلاق</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(panel);
+        }
+
+        // ═══ 60. نظام سجل الصفقات الكامل 📜 ═══
+        function showTradeHistory() {
+            const panel = document.createElement('div');
+            panel.innerHTML = `
+                <div style="
+                    position: fixed;
+                    inset: 0;
+                    background: rgba(0,0,0,0.9);
+                    z-index: 10000;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                " onclick="if(event.target === this) this.remove()">
+                    <div style="
+                        background: linear-gradient(135deg, #1a1a2e, #0a0a12);
+                        border: 1px solid #4fc3f7;
+                        border-radius: 20px;
+                        padding: 25px;
+                        width: 90%;
+                        max-width: 380px;
+                        max-height: 80vh;
+                        overflow-y: auto;
+                    ">
+                        <h2 style="text-align: center; color: #4fc3f7; margin-bottom: 20px;">📜 سجل الصفقات</h2>
+                        
+                        ${tradeHistory.length === 0 ? `
+                            <div style="text-align: center; color: #666; padding: 40px;">
+                                لا توجد صفقات بعد
+                            </div>
+                        ` : tradeHistory.slice(-20).reverse().map(t => `
+                            <div style="
+                                display: flex;
+                                justify-content: space-between;
+                                padding: 12px;
+                                background: rgba(255,255,255,0.03);
+                                border-radius: 10px;
+                                margin-bottom: 8px;
+                                border-right: 3px solid ${t.result === 'win' ? '#00ff88' : '#ff3366'};
+                            ">
+                                <div>
+                                    <div style="font-weight: bold;">
+                                        ${t.direction === 'up' ? '📈 شراء' : '📉 بيع'}
+                                    </div>
+                                    <div style="font-size: 11px; color: #666;">
+                                        ${t.time || new Date().toLocaleTimeString('ar-SA')}
+                                    </div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <div style="color: ${t.result === 'win' ? '#00ff88' : '#ff3366'}; font-weight: bold;">
+                                        ${t.result === 'win' ? '+' : '-'}$${t.amount}
+                                    </div>
+                                    <div style="font-size: 11px; color: #888;">
+                                        ${t.result === 'win' ? 'ربح' : 'خسارة'}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                        
+                        <button onclick="this.parentElement.parentElement.remove()" style="
+                            width: 100%;
+                            padding: 12px;
+                            background: linear-gradient(135deg, #4fc3f7, #0288d1);
+                            border: none;
+                            border-radius: 10px;
+                            color: white;
+                            font-weight: bold;
+                            cursor: pointer;
+                            margin-top: 15px;
+                        ">إغلاق</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(panel);
+        }
+
+        // ═══ 61. تنبيهات الأسعار المتقدمة 🔔 ═══
+        function showPriceAlertsPanel() {
+            const panel = document.createElement('div');
+            panel.innerHTML = `
+                <div style="
+                    position: fixed;
+                    inset: 0;
+                    background: rgba(0,0,0,0.9);
+                    z-index: 10000;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                " onclick="if(event.target === this) this.remove()">
+                    <div style="
+                        background: linear-gradient(135deg, #1a1a2e, #0a0a12);
+                        border: 1px solid #4fc3f7;
+                        border-radius: 20px;
+                        padding: 25px;
+                        width: 90%;
+                        max-width: 350px;
+                    ">
+                        <h2 style="text-align: center; color: #4fc3f7; margin-bottom: 20px;">🔔 تنبيهات الأسعار</h2>
+                        
+                        <div style="margin-bottom: 15px;">
+                            <label style="color: #888; font-size: 12px;">السعر المستهدف</label>
+                            <input type="number" id="alertPrice" value="${currentPrice.toFixed(2)}" style="
+                                width: 100%;
+                                padding: 12px;
+                                background: rgba(255,255,255,0.05);
+                                border: 1px solid #333;
+                                border-radius: 10px;
+                                color: white;
+                                margin-top: 5px;
+                            ">
+                        </div>
+                        
+                        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                            <button onclick="addPriceAlert('above')" style="
+                                flex: 1;
+                                padding: 12px;
+                                background: rgba(0,255,136,0.2);
+                                border: 1px solid #00ff88;
+                                border-radius: 10px;
+                                color: #00ff88;
+                                cursor: pointer;
+                            ">⬆️ أعلى من</button>
+                            <button onclick="addPriceAlert('below')" style="
+                                flex: 1;
+                                padding: 12px;
+                                background: rgba(255,51,102,0.2);
+                                border: 1px solid #ff3366;
+                                border-radius: 10px;
+                                color: #ff3366;
+                                cursor: pointer;
+                            ">⬇️ أقل من</button>
+                        </div>
+                        
+                        <div style="max-height: 200px; overflow-y: auto;">
+                            ${priceAlerts.map((a, i) => `
+                                <div style="
+                                    display: flex;
+                                    justify-content: space-between;
+                                    align-items: center;
+                                    padding: 10px;
+                                    background: rgba(255,255,255,0.03);
+                                    border-radius: 8px;
+                                    margin-bottom: 8px;
+                                ">
+                                    <span>${a.type === 'above' ? '⬆️' : '⬇️'} $${a.price.toLocaleString()}</span>
+                                    <button onclick="priceAlerts.splice(${i}, 1); this.parentElement.remove();" style="
+                                        background: none;
+                                        border: none;
+                                        color: #ff3366;
+                                        cursor: pointer;
+                                    ">✕</button>
+                                </div>
+                            `).join('') || '<div style="text-align: center; color: #666;">لا توجد تنبيهات</div>'}
+                        </div>
+                        
+                        <button onclick="this.parentElement.parentElement.remove()" style="
+                            width: 100%;
+                            padding: 12px;
+                            background: linear-gradient(135deg, #4fc3f7, #0288d1);
+                            border: none;
+                            border-radius: 10px;
+                            color: white;
+                            font-weight: bold;
+                            cursor: pointer;
+                            margin-top: 15px;
+                        ">إغلاق</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(panel);
+        }
+
+        function addPriceAlert(type) {
+            const price = parseFloat(document.getElementById('alertPrice').value);
+            if (price > 0) {
+                priceAlerts.push({ price, type, triggered: false });
+                playSound('click');
+                showNotification(`🔔 تم إضافة تنبيه عند $${price.toLocaleString()}`, 'info');
+            }
+        }
+
+        // ═══ 62. Quick Menu سريع ═══
+        function addQuickMenu() {
+            const menu = document.createElement('div');
+            menu.id = 'quick-menu';
+            menu.innerHTML = `
+                <div style="
+                    position: fixed;
+                    bottom: 90px;
+                    left: 10px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                    z-index: 1000;
+                ">
+                    <button onclick="showAssetSelector()" class="quick-btn" title="الأصول">💰</button>
+                    <button onclick="showLeaderboard()" class="quick-btn" title="المتصدرين">🏆</button>
+                    <button onclick="showChallengesPanel()" class="quick-btn" title="التحديات">🎯</button>
+                    <button onclick="showTradeHistory()" class="quick-btn" title="السجل">📜</button>
+                    <button onclick="showPriceAlertsPanel()" class="quick-btn" title="التنبيهات">🔔</button>
+                </div>
+            `;
+            document.querySelector('.app-container').appendChild(menu);
+        }
+
+        // CSS للميزات الجديدة
+        const newStyles = document.createElement('style');
+        newStyles.textContent = `
+            @keyframes confettiFall {
+                0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+                100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+            }
+            @keyframes fireworkExplode {
+                0% { transform: translate(0, 0) scale(1); opacity: 1; }
+                100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+            }
+            @keyframes bounceIn {
+                0% { transform: scale(0.5); opacity: 0; }
+                50% { transform: scale(1.05); }
+                100% { transform: scale(1); opacity: 1; }
+            }
+            @keyframes fadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+            @keyframes fadeOut {
+                from { opacity: 1; }
+                to { opacity: 0; }
+            }
+            .quick-btn {
+                width: 45px;
+                height: 45px;
+                border-radius: 50%;
+                background: rgba(15, 15, 25, 0.95);
+                border: 1px solid #4fc3f7;
+                font-size: 20px;
+                cursor: pointer;
+                transition: all 0.3s;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            }
+            .quick-btn:hover {
+                transform: scale(1.1);
+                box-shadow: 0 0 20px rgba(79, 195, 247, 0.4);
+            }
+            .quick-btn:active {
+                transform: scale(0.95);
+            }
+        `;
+        document.head.appendChild(newStyles);
+
+        // تشغيل الميزات الجديدة
+        setTimeout(() => {
+            addQuickMenu();
+            checkDailyBonus();
+        }, 2000);
+
+        // إضافة الأصوات للأزرار
+        document.addEventListener('click', (e) => {
+            if (e.target.tagName === 'BUTTON') {
+                playSound('click');
+            }
+        });
+
+        // تحديث دالة التداول لإضافة المؤثرات
+        const originalProcessResult = typeof processTradeResult === 'function' ? processTradeResult : null;
+        
+        window.enhancedTradeResult = function(won, amount) {
+            if (won) {
+                playSound('win');
+                vibrate('win');
+                if (amount >= 500) {
+                    createConfetti(80);
+                }
+                if (amount >= 1000) {
+                    createFireworks();
+                    vibrate('bigwin');
+                }
+                
+                // تحديث التحديات
+                dailyChallenges[0].progress = 1;
+                if (amount >= 500) dailyChallenges[3].progress = amount;
+                
+                // VIP points
+                addVIPPoints(amount);
+            } else {
+                playSound('lose');
+                vibrate('lose');
+            }
+            
+            // تحديث التحديات
+            dailyChallenges[2].progress++;
+        };
+
+        console.log('🎮 LS Trade Pro - Advanced Features Pack Loaded!');
+        console.log('📊 Features: Sounds, Vibration, Confetti, Daily Bonus, VIP, Challenges, Multi-Assets, Leaderboard');
+    </script>
+</body>
+</html>
